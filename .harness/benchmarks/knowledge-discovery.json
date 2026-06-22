@@ -1,0 +1,35 @@
+{
+  "name": "knowledge-discovery",
+  "description": "FastAPI/Next Knowledge Discovery application — 12 features, covering external APIs, scoring engine, search, bookmarks",
+  "type": "fullstack",
+  "language": "python",
+  "input": {
+    "project_description": "Knowledge Discovery App with FastAPI backend and Next.js frontend. External API connectors, scoring engine, search with fallback, bookmarks, topics.",
+    "expected_features": 12,
+    "expected_feature_pattern": ["Skeleton", "Database", "JWT", "API", "Scoring", "Search"]
+  },
+  "reference_branch": "project/knowledge-discovery-app",
+  "verification": {
+    "check_feature_list": true,
+    "check_all_passes": true,
+    "setup_commands": [
+      ["python", "-m", "pip", "install", "-r", "backend/requirements.txt"],
+      ["python", "-m", "pip", "install", "pytest", "pytest-asyncio"]
+    ],
+    "env": {
+      "JWT_SECRET": "test-benchmark-secret-do-not-use-in-prod",
+      "DATABASE_URL": "sqlite:///test_benchmark.db",
+      "PYTHONPATH": "backend"
+    },
+    "check_build": ["python", "-c", "import compileall, sys; sys.exit(0 if compileall.compile_dir('backend/src', quiet=1) else 1)"],
+    "check_test": ["pytest", "backend/tests/", "-v", "--tb=short"],
+    "check_typecheck": "",
+    "check_diff_size_max_kb": 800
+  },
+  "baseline": {
+    "commit": "c6c56cc",
+    "features_total": 12,
+    "features_passed": 12,
+    "timestamp": "2026-05-15"
+  }
+}

@@ -1,0 +1,3 @@
+# failure-log.jsonl — Agent failure records (ratchet mechanism)
+# Each record traces a specific failure, used to drive rule iteration
+# Format: {"ts":"...","stage":"...","agent":"...","failure":"...","rule_added_or_updated":"..."}

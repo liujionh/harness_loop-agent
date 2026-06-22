@@ -1,0 +1,36 @@
+{
+  "name": "todo-benchmark",
+  "description": "TypeScript/Express/Next TODO full-stack application — 8 features, covering CRUD + authentication + frontend",
+  "type": "fullstack",
+  "language": "typescript",
+  "input": {
+    "project_description": "Authenticated TODO app with Express backend and Next.js frontend. JWT auth, CRUD API, responsive UI.",
+    "expected_features": 8,
+    "expected_feature_pattern": ["Project Initialization", "Database", "Authentication", "TODO API", "Frontend"]
+  },
+  "reference_branch": "project/todo-benchmark",
+  "verification": {
+    "check_feature_list": true,
+    "check_all_passes": true,
+    "setup_commands": [
+      ["npm", "install"],
+      ["npm", "--prefix", "web", "install"]
+    ],
+    "env": {
+      "JWT_SECRET": "test-benchmark-secret-do-not-use-in-prod",
+      "BCRYPT_SALT_ROUNDS": "4",
+      "DATABASE_URL": ":memory:",
+      "NODE_ENV": "test"
+    },
+    "check_build": ["npm", "run", "build"],
+    "check_test": ["npm", "test"],
+    "check_typecheck": ["npx", "tsc", "--noEmit"],
+    "check_diff_size_max_kb": 500
+  },
+  "baseline": {
+    "commit": "405d934",
+    "features_total": 8,
+    "features_passed": 8,
+    "timestamp": "2026-05-10"
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "version": 5,
+  "project": {
+    "name": "",
+    "language": "",
+    "framework": "",
+    "package_manager": "",
+    "frontend": ""
+  },
+  "language_profiles": {
+    "typescript": {
+      "build_command": "npm run build",
+      "typecheck_command": "npx tsc --noEmit",
+      "lint_command": "npm run lint",
+      "test_command": "npm test",
+      "security_scan_command": "python .claude/hooks/security-scan.py",
+      "min_coverage": 80,
+      "skeleton": {
+        "files": ["package.json", "tsconfig.json", "src/index.ts", "tests/"],
+        "dev_dependencies": [
+          "typescript", "@types/node", "eslint", "jest", "ts-jest",
+          "@types/jest", "supertest", "@types/supertest"
+        ],
+        "scripts": {
+          "build": "tsc",
+          "typecheck": "tsc --noEmit",
+          "lint": "eslint 'src/**/*.ts'",
+          "test": "jest --coverage"
+        }
+      },
+      "coverage_exclude_patterns": [
+        "src/index.ts",
+        "src/db/migrate.ts",
+        "src/db/database.ts",
+        "src/config/**",
+        "src/types/**",
+        "src/middleware/errorHandler.ts"
+      ]
+    },
+    "python": {
+      "build_command": "python -m py_compile src/",
+      "typecheck_command": "mypy src/ --ignore-missing-imports",
+      "lint_command": "ruff check src/",
+      "test_command": "pytest tests/ --cov=src --cov-fail-under=80 -v",
+      "security_scan_command": "python .claude/hooks/security-scan.py",
+      "min_coverage": 80,
+      "skeleton": {
+        "files": ["pyproject.toml", "requirements.txt", "src/__init__.py", "tests/__init__.py"],
+        "dev_dependencies": [
+          "pytest", "pytest-cov", "mypy", "ruff", "httpx"
+        ],
+        "scripts": {}
+      },
+      "coverage_exclude_patterns": [
+        "src/__init__.py",
+        "src/config/**",
+        "tests/**"
+      ]
+    },
+    "go": {
+      "build_command": "go build ./...",
+      "typecheck_command": "go vet ./...",
+      "lint_command": "golangci-lint run",
+      "test_command": "go test ./... -coverprofile=coverage.out",
+      "security_scan_command": "python .claude/hooks/security-scan.py",
+      "min_coverage": 80,
+      "skeleton": {
+        "files": ["go.mod", "main.go", "main_test.go"],
+        "dev_dependencies": [],
+        "scripts": {}
+      },
+      "coverage_exclude_patterns": [
+        "cmd/**",
+        "config/**"
+      ]
+    }
+  },
+  "quality_gates": {
+    "_source": "Language-specific commands read from language_profiles[project.language]; quality_gates stores only cross-language common commands",
+    "security_scan_command": "python .claude/hooks/security-scan.py",
+    "security_patterns": [
+      "sk-[A-Za-z0-9]{20,}",
+      "AKIA[A-Z0-9]{16}",
+      "ghp_[A-Za-z0-9]{36}",
+      "gho_[A-Za-z0-9]{36}",
+      "github_pat_[A-Za-z0-9_]{82}",
+      "eyJhbGciOiJSUzI1NiIs",
+      "BEGIN RSA PRIVATE",
+      "BEGIN PRIVATE KEY",
+      "api_key\\s*=\\s*['\"][A-Za-z0-9]{20,}",
+      "password\\s*=\\s*['\"][^'\"]{8,}",
+      "secret\\s*=\\s*['\"][A-Za-z0-9]{20,}",
+      "token\\s*=\\s*['\"]eyJ[A-Za-z0-9._-]+",
+      "credentials\\s*=\\s*['\"][^'\"]+",
+      "private_key\\s*=\\s*['\"]-----BEGIN"
+    ],
+    "dependency_audit_command": "npm audit --audit-level=high",
+    "dependency_audit_fallback": "npm audit --audit-level=high --registry https://registry.npmjs.org",
+    "diff_command": "python .claude/hooks/diff-stat.py",
+    "smoke_test_command": "python .claude/hooks/smoke-test.py",
+    "consistency_check_command": "python .claude/hooks/consistency-check.py"
+  },
+  "pipeline": {
+    "max_iterations_per_feature": 5,
+    "max_review_fix_rounds": 2,
+    "max_analysis_rounds": 3,
+    "max_type_fix_rounds": 5,
+    "auto_review": true,
+    "auto_verify": true,
+    "compact_at_phase_boundary": true,
+    "skip_gatekeeper": false,
+    "verification_rounds": 3,
+    "triple_verification_gates": ["G4", "G5"],
+    "consistency_fix_rounds": 3,
+    "consistency_severity_block": ["CRITICAL", "HIGH"],
+    "required_gates": ["build", "typecheck", "tests", "consistency"],
+    "optional_gates_on_stop": ["lint", "security", "smoke", "diff"]
+  },
+  "context": {
+    "L1_file": ".harness/context/L1-core.md",
+    "L2_files": {
+      "analyze": ".harness/context/L2-analyze.md",
+      "coding": ".harness/context/L2-coding.md",
+      "review": ".harness/context/L2-review.md"
+    },
+    "L3_dir": ".harness/context/L3-deep/",
+    "shared_dependencies": ".harness/shared_dependencies.md"
+  },
+  "agents": {
+    "initializer_model": "opus",
+    "coder_model": "sonnet",
+    "reviewer_model": "opus",
+    "verifier_model": "sonnet",
+    "gatekeeper_model": "opus"
+  },
+  "autopilot": {
+    "max_coder_retries": 1,
+    "max_verify_retries": 5,
+    "max_consecutive_fails": 3,
+    "max_features": 12,
+    "max_features_per_batch": 8,
+    "parallel_coding": false,
+    "max_parallel_workers": 3,
+    "model": "claude-sonnet-4-6",
+    "mode": "in_session",
+    "auto_branch": true,
+    "auto_commit": true
+  },
+  "dependency_fallbacks": {
+    "better-sqlite3": {
+      "alternative": "sql.js",
+      "reason": "Node 24+ on Windows without VS Build Tools fails native compilation",
+      "detect": "npm install exits non-zero and stderr contains 'gyp ERR' or 'prebuild-install warn install No prebuilt binaries found'"
+    },
+    "sqlite3": {
+      "alternative": "sql.js",
+      "reason": "Native compilation may fail on systems without build tools",
+      "detect": "npm install exits non-zero and stderr contains 'gyp ERR'"
+    },
+    "node-gyp": {
+      "alternative": "skip",
+      "reason": "Build dependency that may not be needed; if required, install Windows Build Tools",
+      "detect": "npm install exits non-zero and stderr contains 'gyp ERR' and 'node-gyp'"
+    }
+  },
+  "environment": {
+    "node_version_check": true,
+    "registry_check": true,
+    "native_build_check": true
+  }
+}
