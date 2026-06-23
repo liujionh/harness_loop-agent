@@ -1,8 +1,8 @@
-# System Topology
+# 系统拓扑
 
-> Module dependencies and data flow, for Agents to quickly understand system structure.
+> 模块依赖与数据流,供 Agent 快速理解系统结构。
 
-## Overall Architecture
+## 整体架构
 
 ```
 ┌─────────────────────────────────────────────────────┐
@@ -13,10 +13,10 @@
 └─────────────────────────────────────────────────────┘
 ```
 
-## 6-Phase Pipeline Data Flow
+## 6 阶段流水线数据流
 
 ```
-User Requirement
+用户需求
    │
    ▼
 [/harness-init] ──→ harness-initializer
@@ -24,112 +24,112 @@ User Requirement
    │                     ├─→ .harness/feature_list.json
    │                     ├─→ .harness/changes/{name}/analysis/spec.md
    │                     ├─→ .harness/changes/{name}/analysis/tasks.md
-   │                     └─→ Project skeleton (package.json, tsconfig.json, src/, tests/)
+   │                     └─→ 项目骨架(package.json、tsconfig.json、src/、tests/)
    │
    ▼
-[/harness-analyze] ──→ harness-initializer (analysis mode)
+[/harness-analyze] ──→ harness-initializer(分析模式)
    │                     │
-   │                     ├─→ Update feature_list.json
-   │                     └─→ Update analysis/
+   │                     ├─→ 更新 feature_list.json
+   │                     └─→ 更新 analysis/
    │
    ▼
 [/harness-code] ──→ harness-coder
    │                     │
-   │                     ├─→ L2-coding.md context
-   │                     ├─→ src/ source files
-   │                     ├─→ tests/ test files
+   │                     ├─→ L2-coding.md 上下文
+   │                     ├─→ src/ 源文件
+   │                     ├─→ tests/ 测试文件
    │                     ├─→ .harness/changes/{name}/coding/coding_report.md
-   │                     ├─→ git commit (with Harness-Feature-ID trailer)
-   │                     └─→ Hooks automatically track changed files
+   │                     ├─→ git 提交(带 Harness-Feature-ID trailer)
+   │                     └─→ Hook 自动跟踪变更文件
    │
-   ▼ Auto trigger
-[/harness-review] ──→ harness-reviewer (read-only)
+   ▼ 自动触发
+[/harness-review] ──→ harness-reviewer(只读)
    │                     │
-   │                     ├─→ L2-review.md context
-   │                     ├─→ Read spec.md + test_steps + git diff
+   │                     ├─→ L2-review.md 上下文
+   │                     ├─→ 读取 spec.md + test_steps + git diff
    │                     └─→ .harness/changes/{name}/review/review_v1.md
    │
    ▼ APPROVED
 [/harness-verify] ──→ harness-verifier
    │                     │
-   │                     ├─→ Read harness.json config
-   │                     ├─→ Run build → typecheck → lint → test → security → diff
+   │                     ├─→ 读取 harness.json 配置
+   │                     ├─→ 运行 build → typecheck → lint → test → security → diff
    │                     └─→ .harness/changes/{name}/verification/verify_report.md
    │
    ▼ PASS
 [/harness-status] ──→ harness-owner
                          │
-                         ├─→ .harness/changes/{name}/summary.md (generate-summary.py)
-                         ├─→ .harness/changes/change-log.jsonl (append-changelog.py)
-                         └─→ User confirmation → Complete
+                         ├─→ .harness/changes/{name}/summary.md(generate-summary.py)
+                         ├─→ .harness/changes/change-log.jsonl(append-changelog.py)
+                         └─→ 用户确认 → 完成
 ```
 
-## File Dependencies
+## 文件依赖
 
-### Files Read by Agents
+### Agent 读取的文件
 
-| Agent | Must Read | Optional Files |
+| Agent | 必读 | 可选文件 |
 |-------|-----------|----------------|
-| initializer | $ARGUMENTS / app_spec.txt | harness.json |
-| coder | feature_list.json, progress.txt, target feature source code | L3-deep/* (on demand), wiki/* (on demand) |
-| reviewer | spec.md, tasks.md, test_steps, git diff | L2-review.md |
-| verifier | harness.json (gate config) | None |
+| 初始化器 | $ARGUMENTS / app_spec.txt | harness.json |
+| 编码器 | feature_list.json、progress.txt、目标 feature 源代码 | L3-deep/*(按需)、wiki/*(按需) |
+| 评审器 | spec.md、tasks.md、test_steps、git diff | L2-review.md |
+| 验证器 | harness.json(门禁配置) | 无 |
 
-### Files Written by Agents
+### Agent 写入的文件
 
-| Agent | Write Files | Restrictions |
+| Agent | 写入文件 | 限制 |
 |-------|-------------|--------------|
-| initializer | feature_list.json, spec.md, tasks.md, L1-core.md, project skeleton | Write at creation |
-| coder | src/*, tests/*, passes/notes fields, progress.txt, coding_report.md | Only modify passes/notes |
-| reviewer | review_v{N}.md | Read-only code, only write reports |
-| verifier | verify_report.md | Only write reports |
-| owner | summary.md, change-log.jsonl | Write at delivery phase |
+| 初始化器 | feature_list.json、spec.md、tasks.md、L1-core.md、项目骨架 | 创建时写入 |
+| 编码器 | src/*、tests/*、passes/notes 字段、progress.txt、coding_report.md | 只修改 passes/notes |
+| 评审器 | review_v{N}.md | 代码只读,只写报告 |
+| 验证器 | verify_report.md | 只写报告 |
+| 应用所有者 | summary.md、change-log.jsonl | 交付阶段写入 |
 
-## Hooks Trigger Chain
+## Hook 触发链
 
 ```
-Write/Edit tool call
+Write/Edit 工具调用
    │
    ├─→ [PreToolUse] validate-feature-write.py
-   │      └─→ Check if writing/editing feature_list.json, block if violation (exit 1)
+   │      └─→ 检查是否在写入/编辑 feature_list.json,违规则阻断(exit 1)
    │
-   ├─→ [Execute Write/Edit]
+   ├─→ [执行 Write/Edit]
    │
    └─→ [PostToolUse] on-file-change.py
-          └─→ Append to .harness/.session-changes.txt
+          └─→ 追加到 .harness/.session-changes.txt
 
-Session end
+会话结束
    │
    └─→ [Stop] on-stop.py
-          ├─→ Detect git dirty → Write .dirty-marker.json
-          └─→ Prompt to run /harness-save
+          ├─→ 检测 git dirty → 写入 .dirty-marker.json
+          └─→ 提示运行 /harness-save
 ```
 
-## Directory Responsibility Map
+## 目录职责图
 
 ```
-.claude/                          ← Claude Code extensions (version control)
-├── agents/    6 Agent definitions     ← WHO (who does it)
-├── commands/  10 user commands        ← WHEN (when triggered)
-├── skills/    6 skill SOPs            ← HOW (how to do)
-├── rules/     5 rule constraints       ← CONSTRAINT (what not to do)
-├── hooks/     8 automation scripts    ← AUTO (what to do automatically)
-└── settings.json                     ← Configuration (permissions + hooks registration)
+.claude/                          ← Claude Code 扩展(版本控制)
+├── agents/    6 个 Agent 定义     ← WHO(谁来做)
+├── commands/  10 个用户命令       ← WHEN(何时触发)
+├── skills/    6 个技能 SOP        ← HOW(怎么做)
+├── rules/     5 个规则约束        ← CONSTRAINT(不能做什么)
+├── hooks/     8 个自动化脚本      ← AUTO(自动做什么)
+└── settings.json                 ← 配置(权限 + hook 注册)
 
-.harness/                         ← Runtime state (no version control)
-├── config/    harness.json       ← Gate configuration
-├── context/   L1/L2/L3          ← Layered context
-├── wiki/      4 knowledge docs   ← Knowledge base
-├── changes/   Change dirs + logs   ← Change management
-└── sessions/  Session files       ← Cross-session recovery
+.harness/                         ← 运行时状态(无版本控制)
+├── config/    harness.json       ← 门禁配置
+├── context/   L1/L2/L3          ← 分层上下文
+├── wiki/      4 个知识文档       ← 知识库
+├── changes/   变更目录 + 日志     ← 变更管理
+└── sessions/  会话文件           ← 跨会话恢复
 ```
 
-## Key Paths
+## 关键路径
 
-| Scenario | File Paths Involved |
+| 场景 | 涉及文件路径 |
 |----------|---------------------|
-| New requirement launch | command → initializer → feature_list.json → changes/{name}/analysis/ |
-| Coding implementation | coder → src/*, tests/* → feature_list.json(passes) → git commit |
-| Code review | reviewer → review_v{N}.md (doesn't touch source) |
-| Quality verification | verifier → harness.json(gate commands) → bash exit code |
-| Session recovery | progress.txt + sessions/ + .dirty-marker.json |
+| 新需求启动 | command → initializer → feature_list.json → changes/{name}/analysis/ |
+| 编码实现 | coder → src/*、tests/* → feature_list.json(passes) → git 提交 |
+| 代码评审 | reviewer → review_v{N}.md(不动源码) |
+| 质量验证 | verifier → harness.json(门禁命令)→ bash 退出码 |
+| 会话恢复 | progress.txt + sessions/ + .dirty-marker.json |

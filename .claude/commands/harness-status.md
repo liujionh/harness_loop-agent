@@ -1,39 +1,39 @@
 ---
-description: Progress dashboard — View feature completion status and project progress
+description: 进度面板 —— 查看功能完成状态和项目进度
 ---
 
-# Progress Dashboard
+# 进度面板
 
-Display current progress status of Harness Engineering project.
+展示 Harness 工程项目的当前进度状态。
 
-## Parameters
+## 参数
 
-- `$ARGUMENTS`: Optional `--verbose` to display detailed session history
+- `$ARGUMENTS`:可选的 `--verbose` 用于展示详细的会话历史
 
-## Execution Steps
+## 执行步骤
 
-1. **Read feature_list.json**:
-   - If file does not exist: Prompt user to run `/harness-init` first to initialize project
-   - Parse features array, calculate status statistics
+1. **读取 feature_list.json**:
+   - 若文件不存在:提示用户先运行 `/harness-init` 初始化项目
+   - 解析 features 数组,计算状态统计
 
-2. **Read progress.txt**:
-   - Parse historical session records (if any)
-   - Extract recent activity summaries
+2. **读取 progress.txt**:
+   - 解析历史会话记录(若有)
+   - 提取近期活动摘要
 
-3. **Calculate Statistics**:
-   - Total feature count
-   - Passed count (`passes: true`)
-   - Remaining count (`passes: false`)
-   - Pass rate
-   - Next feature to process
+3. **计算统计数据**:
+   - 总功能数
+   - 已通过数(`passes: true`)
+   - 剩余数(`passes: false`)
+   - 通过率
+   - 下一个待处理功能
 
-4. **If `--verbose`**:
-   - Display recent 5 session summaries from progress.txt
-   - Display detailed notes for each feature
+4. **若指定 `--verbose`**:
+   - 展示 progress.txt 中最近 5 个会话摘要
+   - 展示每个功能的详细备注
 
-5. **Output ASCII Dashboard**
+5. **输出 ASCII 面板**
 
-## Output Format
+## 输出格式
 
 ```
 ╔══════════════════════════════════════════╗
@@ -48,13 +48,13 @@ Display current progress status of Harness Engineering project.
 ║ Next:     F00X — {feature description}    ║
 ╚══════════════════════════════════════════╝
 
-### Feature Status
-| ID | Feature | Priority | Status | Test Steps |
+### 功能状态
+| ID | 功能 | 优先级 | 状态 | 测试步骤 |
 |----|---------|----------|--------|------------|
-| F001 | {name} | P1 | ✓ PASS | {N} steps |
-| F002 | {name} | P2 | ○ TODO | {N} steps |
+| F001 | {name} | P1 | ✓ PASS | {N} 步 |
+| F002 | {name} | P2 | ○ TODO | {N} 步 |
 
-### [--verbose mode: Recent session summaries]
-1. {date} — {summary}
-2. {date} — {summary}
+### [--verbose 模式:近期会话摘要]
+1. {日期} — {摘要}
+2. {日期} — {摘要}
 ```

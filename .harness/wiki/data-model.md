@@ -1,10 +1,10 @@
-# Data Model
+# 数据模型
 
-> Core data structure definitions for the Harness system.
+> Harness 系统的核心数据结构定义。
 
 ## feature_list.json
 
-Main task tracker, created by Initializer, Coder only modifies `passes` and `notes` fields.
+主任务跟踪器,由初始化器创建,编码器只修改 `passes` 和 `notes` 字段。
 
 ```typescript
 interface FeatureList {
@@ -16,28 +16,28 @@ interface FeatureList {
 }
 
 interface Feature {
-  id: string;               // Format: F001, F002, ...
-  feature: string;          // Feature description
-  test_steps: string[];     // 2-5 mechanically verifiable steps
-  passes: boolean;          // Passed or not
-  priority: number;         // 1 = highest
-  depends_on: string[];     // List of dependent feature IDs
-  notes: string;            // Notes
-  category: string;         // Category: functional, security, performance, ...
+  id: string;               // 格式:F001、F002、...
+  feature: string;          // Feature 描述
+  test_steps: string[];     // 2-5 个可机械化验证的步骤
+  passes: boolean;          // 是否通过
+  priority: number;         // 1 = 最高
+  depends_on: string[];     // 依赖的 feature ID 列表
+  notes: string;            // 备注
+  category: string;         // 类别:functional、security、performance、...
 }
 ```
 
-### Iron Rules
+### 铁律
 
-Coder Agent can only modify the following fields of Feature:
-- `passes` — boolean, set to true when all quality gates pass
-- `notes` — string, record notes during implementation
+编码器 Agent 只能修改 Feature 的以下字段:
+- `passes` — 布尔值,所有质量门禁通过时设为 true
+- `notes` — 字符串,记录实现过程中的备注
 
-Other fields can only be created and modified by Initializer.
+其他字段只能由初始化器创建和修改。
 
 ## harness.json
 
-Project configuration file.
+项目配置文件。
 
 ```typescript
 interface HarnessConfig {
@@ -130,7 +130,7 @@ interface HarnessConfig {
 
 ## progress.txt
 
-Cross-session progress notes, append-only plain text.
+跨会话进度笔记,只追加纯文本。
 
 ```
 === Session {date} #{id} ({Agent}) ===
@@ -144,62 +144,62 @@ Target: {goal}
 
 ## change-log.jsonl
 
-Append-only audit log, one JSON record per line.
+只追加审计日志,每行一条 JSON 记录。
 
 ```typescript
 interface ChangeLogEntry {
-  ts: string;           // ISO 8601 timestamp
-  change: string;       // Change name
+  ts: string;           // ISO 8601 时间戳
+  change: string;       // 变更名称
   feature: string;      // Feature ID
-  stage: string;        // Current stage
-  action: string;       // Action
-  files: string[];      // Involved files
-  tests?: string;       // Test results
-  coverage?: string;    // Coverage
-  review?: string;      // Review conclusion
-  commit?: string;      // Git commit hash
+  stage: string;        // 当前阶段
+  action: string;       // 动作
+  files: string[];      // 涉及文件
+  tests?: string;       // 测试结果
+  coverage?: string;    // 覆盖率
+  review?: string;      // 评审结论
+  commit?: string;      // Git 提交哈希
 }
 ```
 
 ## failure-log.jsonl
 
-Agent failure records, core data source for ratchet mechanism. All gate fails, verify fails, unexpected skips must be written.
+Agent 失败记录,棘轮机制的核心数据源。所有门禁失败、验证失败、意外跳过都必须写入。
 
 ```typescript
 interface FailureLogEntry {
-  ts: string;               // ISO 8601 timestamp
-  stage: string;            // Occurrence stage (code/review/verify/autopilot)
-  agent: string;            // Erring Agent name (harness-coder / harness-verifier / harness-autopilot)
-  feature: string;          // Associated Feature ID (e.g., F001)
-  gate: string;             // Failed gate name (build/typecheck/lint/test/security/smoke/consistency)
-  severity: string;         // FAIL | SKIP (SKIP only for optional gate missing command)
-  detail: string;           // Failure description (human readable, includes specific error info)
-  suggestion: string;       // Fix suggestion (for next agent to read and avoid)
-  // Following are optional backward compatibility fields
-  error_type?: string;      // Error classification (build_failed / test_failed / consistency_violation etc.)
-  fix_applied?: boolean;    // Whether automatically fixed
-  rule_added_or_updated?: string;  // Rule added or modified due to this
+  ts: string;               // ISO 8601 时间戳
+  stage: string;            // 发生阶段(code/review/verify/autopilot)
+  agent: string;            // 出错 Agent 名称(harness-coder / harness-verifier / harness-autopilot)
+  feature: string;          // 关联的 Feature ID(如 F001)
+  gate: string;             // 失败的门禁名(build/typecheck/lint/test/security/smoke/consistency)
+  severity: string;         // FAIL | SKIP(SKIP 仅用于 optional 门禁缺少命令)
+  detail: string;           // 失败描述(人类可读,包含具体错误信息)
+  suggestion: string;       // 修复建议(供下一个 Agent 读取并规避)
+  // 以下为可选的向后兼容字段
+  error_type?: string;      // 错误分类(build_failed / test_failed / consistency_violation 等)
+  fix_applied?: boolean;    // 是否已自动修复
+  rule_added_or_updated?: string;  // 因此问题而新增或修改的规则
 }
 ```
 
-## Change Directory Structure
+## 变更目录结构
 
-One change directory per requirement, naming rule: `{type}-{feature_id}-{YYYYMMDD}`.
-- `{type}`: coding / review / verify
-- `{feature_id}`: lowercase kebab-case of Feature ID (e.g., F001 → f001)
-- `{YYYYMMDD}`: Date
+每个需求一个变更目录,命名规则:`{type}-{feature_id}-{YYYYMMDD}`。
+- `{type}`:coding / review / verify
+- `{feature_id}`:Feature ID 的小写 kebab-case(如 F001 → f001)
+- `{YYYYMMDD}`:日期
 
 ```
 .harness/changes/{type}-{feature_id}-{YYYYMMDD}/
-├── summary.md           # Full process trace summary
+├── summary.md           # 全流程追踪摘要
 ├── analysis/
-│   ├── spec.md          # Requirements specification
-│   └── tasks.md         # Task breakdown
+│   ├── spec.md          # 需求规格说明
+│   └── tasks.md         # 任务分解
 ├── coding/
-│   └── coding_report.md # Coding report
+│   └── coding_report.md # 编码报告
 ├── review/
-│   ├── review_v1.md     # Review report (version increments, don't delete old versions)
+│   ├── review_v1.md     # 评审报告(版本递增,不要删除旧版本)
 │   └── review_v2.md
 └── verification/
-    └── verify_report.md # Verification report
+    └── verify_report.md # 验证报告
 ```

@@ -1,12 +1,12 @@
 {
   "name": "knowledge-discovery",
-  "description": "FastAPI/Next Knowledge Discovery application — 12 features, covering external APIs, scoring engine, search, bookmarks",
+  "description": "FastAPI/Next 知识发现应用 — 12 个功能,涵盖外部 API、评分引擎、搜索、书签",
   "type": "fullstack",
   "language": "python",
   "input": {
-    "project_description": "Knowledge Discovery App with FastAPI backend and Next.js frontend. External API connectors, scoring engine, search with fallback, bookmarks, topics.",
+    "project_description": "知识发现应用,采用 FastAPI 后端与 Next.js 前端。包含外部 API 连接器、评分引擎、带降级的搜索、书签、主题。",
     "expected_features": 12,
-    "expected_feature_pattern": ["Skeleton", "Database", "JWT", "API", "Scoring", "Search"]
+    "expected_feature_pattern": ["骨架", "数据库", "JWT", "API", "评分", "搜索"]
   },
   "reference_branch": "project/knowledge-discovery-app",
   "verification": {

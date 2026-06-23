@@ -1,31 +1,31 @@
-# L3 Deep Context: API Design Reference
+# L3 深度上下文:API 设计参考
 
-> Load on demand: Read when feature involves API interface design or >5 files.
+> 按需加载:当 feature 涉及 API 接口设计或 >5 个文件时读取。
 
-## RESTful API Design Standards
+## RESTful API 设计标准
 
-### URL Design
+### URL 设计
 
 ```
-GET    /api/v1/resources          # List (supports pagination, filtering, sorting)
-GET    /api/v1/resources/:id      # Detail
-POST   /api/v1/resources          # Create
-PUT    /api/v1/resources/:id      # Full update
-PATCH  /api/v1/resources/:id      # Partial update
-DELETE /api/v1/resources/:id      # Delete
+GET    /api/v1/resources          # 列表(支持分页、过滤、排序)
+GET    /api/v1/resources/:id      # 详情
+POST   /api/v1/resources          # 创建
+PUT    /api/v1/resources/:id      # 全量更新
+PATCH  /api/v1/resources/:id      # 部分更新
+DELETE /api/v1/resources/:id      # 删除
 ```
 
-### Unified Response Envelope
+### 统一响应封装
 
 ```typescript
-// Success response
+// 成功响应
 {
   "success": true,
   "data": { ... },
   "error": null
 }
 
-// Pagination response
+// 分页响应
 {
   "success": true,
   "data": [ ... ],
@@ -37,7 +37,7 @@ DELETE /api/v1/resources/:id      # Delete
   }
 }
 
-// Error response
+// 错误响应
 {
   "success": false,
   "data": null,
@@ -48,41 +48,41 @@ DELETE /api/v1/resources/:id      # Delete
 }
 ```
 
-### HTTP Status Code Usage
+### HTTP 状态码使用
 
-| Status Code | Meaning | Usage Scenario |
+| 状态码 | 含义 | 使用场景 |
 |-------------|---------|----------------|
-| 200 | OK | GET success, PUT/PATCH success |
-| 201 | Created | POST create success |
-| 204 | No Content | DELETE success |
-| 400 | Bad Request | Parameter validation failure |
-| 401 | Unauthorized | Not authenticated |
-| 403 | Forbidden | No permission |
-| 404 | Not Found | Resource doesn't exist |
-| 409 | Conflict | Resource conflict (e.g., unique constraint) |
-| 422 | Unprocessable Entity | Semantic error |
-| 500 | Internal Server Error | Server error |
+| 200 | OK | GET 成功,PUT/PATCH 成功 |
+| 201 | Created | POST 创建成功 |
+| 204 | No Content | DELETE 成功 |
+| 400 | Bad Request | 参数校验失败 |
+| 401 | Unauthorized | 未认证 |
+| 403 | Forbidden | 无权限 |
+| 404 | Not Found | 资源不存在 |
+| 409 | Conflict | 资源冲突(如唯一约束) |
+| 422 | Unprocessable Entity | 语义错误 |
+| 500 | Internal Server Error | 服务器错误 |
 
-### Query Parameter Conventions
+### 查询参数约定
 
 ```
-# Pagination
+# 分页
 ?page=1&limit=20
 
-# Sorting
+# 排序
 ?sort=created_at&order=desc
 
-# Filtering
+# 过滤
 ?status=active&role=admin
 
-# Field selection
+# 字段选择
 ?fields=id,name,email
 
-# Search
+# 搜索
 ?q=keyword
 ```
 
-### Request Validation Schema
+### 请求校验 Schema
 
 ```typescript
 import { z } from 'zod';
@@ -95,44 +95,44 @@ const createUserSchema = z.object({
 
 type CreateUserInput = z.infer<typeof createUserSchema>;
 
-// Use in Controller
+// 在 Controller 中使用
 function validate<T>(schema: z.ZodSchema<T>, data: unknown): T {
   return schema.parse(data);
 }
 ```
 
-### Error Code Design
+### 错误码设计
 
 ```typescript
-// Machine-readable error codes
+// 机器可读的错误码
 const ErrorCodes = {
-  // General
+  // 通用
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 
-  // Authentication
+  // 认证
   UNAUTHORIZED: 'UNAUTHORIZED',
   TOKEN_EXPIRED: 'TOKEN_EXPIRED',
   INVALID_TOKEN: 'INVALID_TOKEN',
 
-  // Business
+  // 业务
   USER_NOT_FOUND: 'USER_NOT_FOUND',
   EMAIL_ALREADY_EXISTS: 'EMAIL_ALREADY_EXISTS',
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
 } as const;
 ```
 
-### Middleware Stack
+### 中间件栈
 
 ```typescript
 const app = express();
 
-app.use(express.json());                    // JSON parsing
+app.use(express.json());                    // JSON 解析
 app.use(cors());                            // CORS
-app.use(rateLimit({ windowMs: 60000, max: 100 })); // Rate limiting
-app.use(requestLogger());                   // Request logging
-app.use('/api/v1', router);                 // Routing
-app.use(errorHandler());                    // Unified error handling
+app.use(rateLimit({ windowMs: 60000, max: 100 })); // 限流
+app.use(requestLogger());                   // 请求日志
+app.use('/api/v1', router);                 // 路由
+app.use(errorHandler());                    // 统一错误处理
 ```

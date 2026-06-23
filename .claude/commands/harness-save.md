@@ -1,81 +1,81 @@
 ---
-description: Save current session state — Write session file, update progress log
+description: 保存当前会话状态 —— 写入会话文件,更新进度日志
 ---
 
-# Save Session State
+# 保存会话状态
 
-Persist the current working session state for later restoration via `/harness-resume`.
+持久化当前工作会话状态,以便后续通过 `/harness-resume` 恢复。
 
-## Parameters
+## 参数
 
-- `$ARGUMENTS`: Optional `--note "custom note"` to append to session record
+- `$ARGUMENTS`:可选的 `--note "自定义备注"`,追加到会话记录
 
-## Execution Steps
+## 执行步骤
 
-1. **Collect Current State**:
-   - Read `.harness/feature_list.json` to get current status of all features
-   - Check current git status (uncommitted changes)
-   - Review work done in this session
+1. **收集当前状态**:
+   - 读取 `.harness/feature_list.json` 获取所有功能的当前状态
+   - 检查当前 git 状态(未提交的变更)
+   - 回顾本次会话所做的工作
 
-2. **Generate Session File**:
-   - Create directory `.harness/sessions/` (if not exists)
-   - Filename format: `YYYY-MM-DD-{short-id}-session.md`
-   - Write with following structure:
+2. **生成会话文件**:
+   - 创建目录 `.harness/sessions/`(若不存在)
+   - 文件名格式:`YYYY-MM-DD-{short-id}-session.md`
+   - 按以下结构写入:
 
    ```markdown
-   # Session Record — {date}
+   # 会话记录 — {日期}
 
-   ## Work Content (What WORKED)
-   - {items successfully completed in this session}
+   ## 工作内容(What WORKED)
+   - {本次会话成功完成的事项}
 
-   ## Issues Record (What Did NOT Work)
-   - {problems encountered and failed attempts}
+   ## 问题记录(What Did NOT Work)
+   - {遇到的问题和失败的尝试}
 
-   ## File Changes (Current State of Files)
-   - Modified: {file list}
-   - Added: {file list}
-   - Deleted: {file list}
+   ## 文件变更(Current State of Files)
+   - 修改:{文件列表}
+   - 新增:{文件列表}
+   - 删除:{文件列表}
 
-   ## Decisions Made
-   - {key technical decisions and their rationale}
+   ## 已做决策
+   - {关键技术决策及其理由}
 
-   ## Blockers
-   - {current blocking issues, or "none"}
+   ## 阻塞项
+   - {当前阻塞问题,或"无"}
 
-   ## Exact Next Steps
-   - {specific next operation, including feature ID and expected action}
+   ## 明确的后续步骤
+   - {具体的下一步操作,包含功能 ID 和预期动作}
 
-   ## Notes
-   - {custom note provided via --note, or "none"}
+   ## 备注
+   - {通过 --note 提供的自定义备注,或"无"}
    ```
 
-3. **Append Change Log**:
-   - Append one JSON record to `.harness/changes/change-log.jsonl` (field definitions in `.harness/wiki/data-model.md`):
+3. **追加变更日志**:
+   - 向 `.harness/changes/change-log.jsonl` 追加一条 JSON 记录(字段定义见 `.harness/wiki/data-model.md`):
    ```json
    {"ts":"ISO 8601","change":"save-session","feature":"F001","stage":"save","action":"save","files":[],"tests":"","coverage":"","review":"","commit":""}
    ```
 
-4. **Update progress.txt**:
-   - Append one progress record line:
+4. **更新 progress.txt**:
+   - 追加一条进度记录行:
    ```
-   [{date}] Session saved | Features: {passed}/{total} | Note: {note}
+   [{日期}] 会话已保存 | 功能:{passed}/{total} | 备注:{note}
    ```
 
-5. **Output Save Confirmation**.
+5. **输出保存确认**。
 
-## Output Format
+## 输出格式
 
 ```
-## Session Saved ✓
+## 会话已保存 ✓
 
-- Session file: .harness/sessions/{filename}
-- Change log: Appended to change-log.jsonl
-- Progress record: Updated progress.txt
+- 会话文件:.harness/sessions/{文件名}
+- 变更日志:已追加到 change-log.jsonl
+- 进度记录:已更新 progress.txt
 
-### Session Summary
-- Processed Feature: F00X
-- File changes: {N} files
-- Next steps: {specific operation}
+### 会话摘要
+- 处理的功能:F00X
+- 文件变更:{N} 个文件
+- 后续步骤:{具体操作}
 
-Run `/harness-resume --latest` to restore in next session.
+运行 `/harness-resume --latest` 在下次会话中恢复。
 ```

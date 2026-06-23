@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-harness-self-test.py — Mechanical Self-Test of Harness Framework Integrity
+harness-self-test.py — Harness 框架完整性的机械化自检
 
-6-phase verification: file integrity, config parsing, hooks compilation, cross-references, agent consistency, runtime state.
+6 阶段验证:文件完整性、配置解析、钩子编译、交叉引用、Agent 一致性、运行时状态。
 
-Usage:
-  python .claude/scripts/harness-self-test.py          # Human-readable output
-  python .claude/scripts/harness-self-test.py --json   # Machine-readable JSON
-  python .claude/scripts/harness-self-test.py --phase 3  # Run only specified phase
+用法:
+  python .claude/scripts/harness-self-test.py          # 人类可读输出
+  python .claude/scripts/harness-self-test.py --json   # 机器可读 JSON
+  python .claude/scripts/harness-self-test.py --phase 3  # 仅运行指定阶段
 """
 import sys
 import os
@@ -114,7 +114,7 @@ class PhaseResult:
 
 
 def phase1_file_integrity():
-    """Phase 1: File Integrity"""
+    """阶段 1:文件完整性"""
     missing = []
     found = 0
     total = 0
@@ -127,65 +127,65 @@ def phase1_file_integrity():
             else:
                 missing.append(p)
 
-    details = [f"{found}/{total} files present"]
+    details = [f"{found}/{total} 个文件存在"]
     if missing:
-        details.append(f"missing: {', '.join(missing)}")
+        details.append(f"缺失: {', '.join(missing)}")
     return PhaseResult("Phase 1 File Integrity", found == total, details)
 
 
 def phase2_config_parseable():
-    """Phase 2: Config Parseable"""
+    """阶段 2:配置可解析"""
     config_path = HARNESS_DIR / "config" / "harness.json"
     details = []
 
     if not config_path.exists():
-        return PhaseResult("Phase 2 Config Parseable", False, ["harness.json not found"])
+        return PhaseResult("Phase 2 Config Parseable", False, ["未找到 harness.json"])
 
     try:
         with open(config_path, "r", encoding="utf-8") as f:
             cfg = json.load(f)
     except json.JSONDecodeError as e:
-        return PhaseResult("Phase 2 Config Parseable", False, [f"JSON parse error: {e}"])
+        return PhaseResult("Phase 2 Config Parseable", False, [f"JSON 解析错误: {e}"])
 
     required_top = ["version", "project", "language_profiles", "quality_gates", "pipeline", "context", "agents", "autopilot"]
     missing_top = [k for k in required_top if k not in cfg]
     if missing_top:
-        details.append(f"missing top-level keys: {', '.join(missing_top)}")
+        details.append(f"缺失顶层键: {', '.join(missing_top)}")
 
     qg = cfg.get("quality_gates", {})
     required_qg = ["security_scan_command", "consistency_check_command"]
     missing_qg = [k for k in required_qg if k not in qg]
     if missing_qg:
-        details.append(f"missing quality_gates keys: {', '.join(missing_qg)}")
+        details.append(f"缺失 quality_gates 键: {', '.join(missing_qg)}")
 
     lp = cfg.get("language_profiles", {})
     if not lp:
-        details.append("missing language_profiles")
+        details.append("缺失 language_profiles")
     else:
         for lang, profile in lp.items():
             required_profile = ["build_command", "test_command", "min_coverage"]
             missing_profile = [k for k in required_profile if k not in profile]
             if missing_profile:
-                details.append(f"language_profiles.{lang} missing: {', '.join(missing_profile)}")
+                details.append(f"language_profiles.{lang} 缺失: {', '.join(missing_profile)}")
 
     pl = cfg.get("pipeline", {})
     if "required_gates" not in pl:
-        details.append("missing pipeline.required_gates")
+        details.append("缺失 pipeline.required_gates")
 
     ap = cfg.get("autopilot", {})
     required_ap = ["max_coder_retries", "max_verify_retries", "max_consecutive_fails"]
     missing_ap = [k for k in required_ap if k not in ap]
     if missing_ap:
-        details.append(f"missing autopilot keys: {', '.join(missing_ap)}")
+        details.append(f"缺失 autopilot 键: {', '.join(missing_ap)}")
 
     passed = len(details) == 0
     if passed:
-        details.append(f"version {cfg.get('version', '?')}, all required keys present")
+        details.append(f"版本 {cfg.get('version', '?')},所有必需键均存在")
     return PhaseResult("Phase 2 Config Parseable", passed, details)
 
 
 def phase3_hooks_executable():
-    """Phase 3: Hooks Executable"""
+    """阶段 3:钩子可执行"""
     details = []
     hook_paths = REQUIRED_FILES["hooks"]
     compile_fails = []
@@ -193,7 +193,7 @@ def phase3_hooks_executable():
     for p in hook_paths:
         full = PROJECT_ROOT / p
         if not full.exists():
-            compile_fails.append(f"{p}: not found")
+            compile_fails.append(f"{p}: 未找到")
             continue
         try:
             result = subprocess.run(
@@ -201,15 +201,15 @@ def phase3_hooks_executable():
                 capture_output=True, text=True, timeout=10,
             )
             if result.returncode != 0:
-                compile_fails.append(f"{p}: compile error")
+                compile_fails.append(f"{p}: 编译错误")
         except subprocess.TimeoutExpired:
-            compile_fails.append(f"{p}: timeout")
+            compile_fails.append(f"{p}: 超时")
 
     if compile_fails:
         details.extend(compile_fails)
         return PhaseResult("Phase 3 Hooks Executable", False, details)
 
-    # security-scan exit 0
+    # security-scan 退出码为 0
     sec_scan = PROJECT_ROOT / ".claude/hooks/security-scan.py"
     try:
         result = subprocess.run(
@@ -217,11 +217,11 @@ def phase3_hooks_executable():
             capture_output=True, text=True, timeout=30, cwd=str(PROJECT_ROOT),
         )
         if result.returncode != 0:
-            details.append(f"security-scan.py exit {result.returncode}")
+            details.append(f"security-scan.py 退出码 {result.returncode}")
     except subprocess.TimeoutExpired:
-        details.append("security-scan.py timeout")
+        details.append("security-scan.py 超时")
 
-    # consistency-check can start and runs clean on harness code
+    # consistency-check 可启动,且对 harness 代码运行无报错
     cc = PROJECT_ROOT / ".claude/hooks/consistency-check.py"
     try:
         result = subprocess.run(
@@ -231,11 +231,11 @@ def phase3_hooks_executable():
         )
         if result.returncode != 0:
             stderr = result.stderr.strip()[:200]
-            details.append(f"consistency-check.py exit {result.returncode}: {stderr}")
+            details.append(f"consistency-check.py 退出码 {result.returncode}: {stderr}")
     except subprocess.TimeoutExpired:
-        details.append("consistency-check.py timeout")
+        details.append("consistency-check.py 超时")
 
-    # Helper scripts compile.
+    # 辅助脚本可编译。
     for helper in [".claude/scripts/coverage_check.py", ".claude/scripts/clean_runtime_state.py"]:
         full = PROJECT_ROOT / helper
         if full.exists():
@@ -244,9 +244,9 @@ def phase3_hooks_executable():
                 capture_output=True, text=True, timeout=10,
             )
             if result.returncode != 0:
-                details.append(f"{helper}: compile error")
+                details.append(f"{helper}: 编译错误")
 
-    # Verify run_command module imports and executes without relying on shell builtins.
+    # 验证 run_command 模块可导入并执行,且不依赖 shell 内建命令。
     rc_path = PROJECT_ROOT / ".claude" / "scripts" / "run_command.py"
     if rc_path.exists():
         code = (
@@ -262,19 +262,19 @@ def phase3_hooks_executable():
                 capture_output=True, text=True, timeout=10,
             )
             if result.returncode != 0:
-                details.append(f"run_command.py import/exec failed: {result.stderr.strip()[:200]}")
+                details.append(f"run_command.py 导入/执行失败: {result.stderr.strip()[:200]}")
         except subprocess.TimeoutExpired:
-            details.append("run_command.py test timeout")
+            details.append("run_command.py 测试超时")
 
     if details:
         return PhaseResult("Phase 3 Hooks Executable", False, details)
 
-    details.append(f"{len(hook_paths)} hooks compiled, security-scan exit 0, consistency-check exit 0, run_command OK")
+    details.append(f"{len(hook_paths)} 个钩子编译通过,security-scan 退出码 0,consistency-check 退出码 0,run_command OK")
     return PhaseResult("Phase 3 Hooks Executable", True, details)
 
 
 def phase4_cross_references():
-    """Phase 4: Cross-References Consistent"""
+    """阶段 4:交叉引用一致"""
     details = []
     config_path = HARNESS_DIR / "config" / "harness.json"
 
@@ -283,17 +283,17 @@ def phase4_cross_references():
 
     ctx = cfg.get("context", {})
 
-    # L1 file
+    # L1 文件
     l1 = ctx.get("L1_file", "")
     if l1 and not (PROJECT_ROOT / l1).exists():
-        details.append(f"L1_file not found: {l1}")
+        details.append(f"未找到 L1_file: {l1}")
 
-    # L2 files
+    # L2 文件
     for phase, path in ctx.get("L2_files", {}).items():
         if path and not (PROJECT_ROOT / path).exists():
-            details.append(f"L2_files[{phase}] not found: {path}")
+            details.append(f"未找到 L2_files[{phase}]: {path}")
 
-    # quality_gates script references
+    # quality_gates 脚本引用
     qg = cfg.get("quality_gates", {})
     script_fields = ["security_scan_command", "diff_command", "smoke_test_command", "consistency_check_command"]
     for field in script_fields:
@@ -301,14 +301,14 @@ def phase4_cross_references():
         if cmd and cmd.startswith("python .claude/hooks/"):
             script = cmd.split(" ", 1)[1]
             if not (PROJECT_ROOT / script).exists():
-                details.append(f"quality_gates.{field} script not found: {script}")
+                details.append(f"未找到 quality_gates.{field} 脚本: {script}")
 
-    # pipeline should not reference removed scripts
+    # pipeline 不应引用已移除的脚本
     pl_str = json.dumps(cfg.get("pipeline", {}))
     if "repomap_command" in pl_str:
-        details.append("pipeline still references removed repomap_command")
+        details.append("pipeline 仍引用了已移除的 repomap_command")
 
-    # settings.json hook references
+    # settings.json 钩子引用
     settings_path = PROJECT_ROOT / ".claude" / "settings.json"
     if settings_path.exists():
         with open(settings_path, "r", encoding="utf-8") as f:
@@ -324,9 +324,9 @@ def phase4_cross_references():
                         for part in parts:
                             if part.endswith(".py"):
                                 if not (PROJECT_ROOT / part).exists():
-                                    details.append(f"settings.json hook script not found: {part}")
+                                    details.append(f"未找到 settings.json 钩子脚本: {part}")
 
-    # data-model.md autopilot fields vs harness.json
+    # data-model.md 的 autopilot 字段与 harness.json 对比
     dm_path = PROJECT_ROOT / ".harness/wiki/data-model.md"
     if dm_path.exists():
         dm_text = dm_path.read_text(encoding="utf-8")
@@ -334,16 +334,16 @@ def phase4_cross_references():
         for key in ["max_coder_retries", "max_consecutive_fails"]:
             val = ap.get(key)
             if val is not None and key not in dm_text:
-                details.append(f"data-model.md missing autopilot field: {key}")
+                details.append(f"data-model.md 缺失 autopilot 字段: {key}")
 
     passed = len(details) == 0
     if passed:
-        details.append("all cross-references valid")
+        details.append("所有交叉引用均有效")
     return PhaseResult("Phase 4 Cross-References", passed, details)
 
 
 def phase5_agent_consistency():
-    """Phase 5: Agent Consistency"""
+    """阶段 5:Agent 一致性"""
     details = []
 
     def read_agent(name):
@@ -352,71 +352,71 @@ def phase5_agent_consistency():
             return ""
         return path.read_text(encoding="utf-8")
 
-    # reviewer disallowedTools
+    # 评审器 disallowedTools
     reviewer = read_agent("harness-reviewer")
     if "disallowedTools" not in reviewer:
-        details.append("harness-reviewer.md missing disallowedTools")
+        details.append("harness-reviewer.md 缺失 disallowedTools")
     else:
         if "Edit" not in reviewer:
-            details.append("harness-reviewer.md disallowedTools missing Edit")
+            details.append("harness-reviewer.md 的 disallowedTools 缺失 Edit")
         if "Write" not in reviewer:
-            details.append("harness-reviewer.md disallowedTools missing Write")
+            details.append("harness-reviewer.md 的 disallowedTools 缺失 Write")
 
-    # gatekeeper disallowedTools
+    # 守门器 disallowedTools
     gatekeeper = read_agent("harness-gatekeeper")
     if "disallowedTools" not in gatekeeper:
-        details.append("harness-gatekeeper.md missing disallowedTools")
+        details.append("harness-gatekeeper.md 缺失 disallowedTools")
     else:
         if "Edit" not in gatekeeper:
-            details.append("harness-gatekeeper.md disallowedTools missing Edit")
+            details.append("harness-gatekeeper.md 的 disallowedTools 缺失 Edit")
         if "Write" not in gatekeeper:
-            details.append("harness-gatekeeper.md disallowedTools missing Write")
+            details.append("harness-gatekeeper.md 的 disallowedTools 缺失 Write")
 
-    # coder failure-log tolerance
+    # 编码器对 failure-log 的容错
     coder = read_agent("harness-coder")
     if "failure-log" in coder and "not found" not in coder and "skip" not in coder.lower():
-        details.append("harness-coder.md references failure-log without skip/fallback")
+        details.append("harness-coder.md 引用了 failure-log 但缺少 skip/回退处理")
 
-    # verifier: no retry
+    # 验证器:不重试
     verifier = read_agent("harness-verifier")
     if verifier and "does not retry" not in verifier.lower():
-        details.append("harness-verifier.md should explicitly state no retry")
+        details.append("harness-verifier.md 应明确声明不重试")
 
-    # verifier: 8 stages (match bold headers like **Phase N:)
+    # 验证器:8 个阶段(匹配 **Phase N: 这样的粗体标题)
     stage_count = len(re.findall(r"\*\*Phase\s+\d+:", verifier))
     if verifier and stage_count != 0 and stage_count != 8:
-        details.append(f"harness-verifier.md has {stage_count} stages, expected 8")
+        details.append(f"harness-verifier.md 有 {stage_count} 个阶段,期望 8 个")
 
-    # verifier: required/optional distinction
+    # 验证器:必选/可选的区分
     if verifier and ("required" not in verifier.lower() and "optional" not in verifier.lower()):
-        details.append("harness-verifier.md should distinguish required/optional gates")
+        details.append("harness-verifier.md 应区分必选/可选质量门禁")
 
-    # autopilot: reads from harness.json
+    # autopilot:从 harness.json 读取
     autopilot = read_agent("harness-autopilot")
     if autopilot and "harness.json" not in autopilot:
-        details.append("harness-autopilot.md should reference harness.json for config")
+        details.append("harness-autopilot.md 应引用 harness.json 作为配置来源")
 
-    # autopilot: supports parallel coding
+    # autopilot:支持并行编码
     if autopilot and "parallel" not in autopilot.lower():
-        details.append("harness-autopilot.md should support parallel coding for independent features")
+        details.append("harness-autopilot.md 应支持对独立功能进行并行编码")
 
-    # shared-protocols referenced by at least 2 agents
+    # shared-protocols 至少被 2 个 agent 引用
     sp_refs = 0
     for name in ["harness-coder", "harness-verifier", "harness-autopilot", "harness-owner"]:
         content = read_agent(name)
         if content and "shared-protocols" in content:
             sp_refs += 1
     if sp_refs < 2:
-        details.append(f"only {sp_refs} agent(s) reference shared-protocols (recommend >= 2)")
+        details.append(f"仅有 {sp_refs} 个 agent 引用了 shared-protocols(建议 >= 2)")
 
     passed = len(details) == 0
     if passed:
-        details.append("all agent constraints consistent")
+        details.append("所有 agent 约束一致")
     return PhaseResult("Phase 5 Agent Consistency", passed, details)
 
 
 def phase6_runtime_clean():
-    """Phase 6: Runtime State Clean"""
+    """阶段 6:运行时状态干净"""
     details = []
 
     # session-changes.txt
@@ -424,7 +424,7 @@ def phase6_runtime_clean():
     if sc.exists():
         content = sc.read_text(encoding="utf-8").strip()
         if content:
-            details.append(f".session-changes.txt not empty ({len(content.splitlines())} lines)")
+            details.append(f".session-changes.txt 非空({len(content.splitlines())} 行)")
 
     # dirty-marker.json
     dm = HARNESS_DIR / ".dirty-marker.json"
@@ -434,9 +434,9 @@ def phase6_runtime_clean():
             if marker.get("status") == "dirty":
                 details.append(f".dirty-marker.json status=dirty")
         except json.JSONDecodeError:
-            details.append(".dirty-marker.json not valid JSON")
+            details.append(".dirty-marker.json 不是有效 JSON")
 
-    # progress.txt: no project residue
+    # progress.txt:无项目残留
     pt = HARNESS_DIR / "progress.txt"
     if pt.exists():
         text = pt.read_text(encoding="utf-8")
@@ -445,17 +445,17 @@ def phase6_runtime_clean():
         for line in non_comment_lines:
             for indicator in project_indicators:
                 if indicator in line:
-                    details.append(f"progress.txt contains project residue: '{indicator}'")
+                    details.append(f"progress.txt 包含项目残留: '{indicator}'")
                     break
 
-    # changes/ directory exists
+    # changes/ 目录是否存在
     ch = HARNESS_DIR / "changes"
     if not ch.exists():
-        details.append(".harness/changes/ directory missing")
+        details.append(".harness/changes/ 目录缺失")
 
     passed = len(details) == 0
     if passed:
-        details.append("runtime state clean")
+        details.append("运行时状态干净")
     return PhaseResult("Phase 6 Runtime State", passed, details)
 
 
@@ -479,7 +479,7 @@ def run_all(phases_to_run=None):
 
 
 def print_human(results):
-    print("Harness Self-Test Report")
+    print("Harness 自检报告")
     print("=" * 40)
     failures = 0
     for r in results:
@@ -490,9 +490,9 @@ def print_human(results):
             failures += 1
     print("=" * 40)
     if failures == 0:
-        print("Overall: ALL PASS")
+        print("总体:全部通过")
     else:
-        print(f"Overall: {failures} FAILURE(S)")
+        print(f"总体:{failures} 项失败")
     return failures
 
 
@@ -508,9 +508,9 @@ def print_json(results):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Harness Framework Self-Test")
-    parser.add_argument("--json", action="store_true", help="Output as JSON")
-    parser.add_argument("--phase", type=str, help="Run specific phase(s), e.g. '1' or '1,3,6'")
+    parser = argparse.ArgumentParser(description="Harness 框架自检")
+    parser.add_argument("--json", action="store_true", help="以 JSON 输出")
+    parser.add_argument("--phase", type=str, help="运行指定阶段,例如 '1' 或 '1,3,6'")
     args = parser.parse_args()
 
     phases_to_run = None

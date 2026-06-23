@@ -1,21 +1,21 @@
-# Error Handling Rules
+# 错误处理规则
 
-> Unified error handling is the foundation of system reliability. The following rules are mechanically enforced.
+> 统一错误处理是系统可靠性的基石。以下规则为机械化强制执行。
 
-## Error Classification
+## 错误分类
 
-| Category | Meaning | HTTP Status Code | Example |
+| 类别 | 含义 | HTTP 状态码 | 示例 |
 |----------|---------|------------------|---------|
-| `VALIDATION_ERROR` | Invalid user input | 400 | Email format incorrect |
-| `UNAUTHORIZED` | Not authenticated | 401 | Token expired |
-| `FORBIDDEN` | No permission | 403 | Non-admin accessing admin interface |
-| `NOT_FOUND` | Resource does not exist | 404 | User ID does not exist |
-| `CONFLICT` | Resource conflict | 409 | Email already registered |
-| `RATE_LIMITED` | Too many requests | 429 | Exceeded rate limit |
-| `INTERNAL_ERROR` | Server error | 500 | Database connection failed |
-| `SERVICE_UNAVAILABLE` | External service unavailable | 503 | Payment gateway timeout |
+| `VALIDATION_ERROR` | 用户输入无效 | 400 | 邮箱格式不正确 |
+| `UNAUTHORIZED` | 未认证 | 401 | 令牌已过期 |
+| `FORBIDDEN` | 无权限 | 403 | 非管理员访问管理界面 |
+| `NOT_FOUND` | 资源不存在 | 404 | 用户 ID 不存在 |
+| `CONFLICT` | 资源冲突 | 409 | 邮箱已被注册 |
+| `RATE_LIMITED` | 请求过多 | 429 | 超出速率限制 |
+| `INTERNAL_ERROR` | 服务器错误 | 500 | 数据库连接失败 |
+| `SERVICE_UNAVAILABLE` | 外部服务不可用 | 503 | 支付网关超时 |
 
-## Unified Error Type
+## 统一错误类型
 
 ```typescript
 class AppError extends Error {
@@ -30,7 +30,7 @@ class AppError extends Error {
   }
 }
 
-// Predefined factory functions
+// 预定义工厂函数
 const Errors = {
   validation: (msg: string) => new AppError('VALIDATION_ERROR', msg, 400),
   unauthorized: (msg = 'Not authenticated') => new AppError('UNAUTHORIZED', msg, 401),
@@ -44,33 +44,33 @@ const Errors = {
 };
 ```
 
-## Layered Error Handling Rules
+## 分层错误处理规则
 
-### Controller Layer
-- Capture AppError thrown by Service layer, convert to unified response format
-- For non-AppError exceptions, uniformly wrap as 500 INTERNAL_ERROR
-- Writing try-catch in Controller is prohibited, use middleware for unified handling
-- Request validation errors (Zod) uniformly converted to VALIDATION_ERROR
+### Controller 层
+- 捕获 Service 层抛出的 AppError,转换为统一响应格式
+- 非 AppError 异常统一包装为 500 INTERNAL_ERROR
+- 禁止在 Controller 中编写 try-catch,改用中间件统一处理
+- 请求校验错误(Zod)统一转换为 VALIDATION_ERROR
 
-### Service Layer
-- Business logic errors must throw AppError
-- Error messages must be human-readable (for user display)
-- Error codes must be machine-readable (frontend branches based on code)
-- External service calls must be try-catch, timeout fallback
+### Service 层
+- 业务逻辑错误必须抛出 AppError
+- 错误消息必须人类可读(用于向用户展示)
+- 错误码必须机器可读(前端基于 code 分支)
+- 外部服务调用必须 try-catch,并设置超时兜底
 
-### Repository Layer
-- Database errors converted to AppError (do not expose SQL details)
-- Unique constraint conflict → `CONFLICT`
-- Foreign key constraint failure → `VALIDATION_ERROR`
-- Connection timeout → `SERVICE_UNAVAILABLE`
+### Repository 层
+- 数据库错误转换为 AppError(不要暴露 SQL 细节)
+- 唯一约束冲突 → `CONFLICT`
+- 外键约束失败 → `VALIDATION_ERROR`
+- 连接超时 → `SERVICE_UNAVAILABLE`
 
-### Adapter Layer (External Services)
-- All external calls must set timeout (default 3 seconds)
-- Timeout → `SERVICE_UNAVAILABLE`
-- Network error → `SERVICE_UNAVAILABLE` + auto-retry (max 2 times)
-- External service error codes not passed through to user (must be converted)
+### Adapter 层(外部服务)
+- 所有外部调用必须设置超时(默认 3 秒)
+- 超时 → `SERVICE_UNAVAILABLE`
+- 网络错误 → `SERVICE_UNAVAILABLE` + 自动重试(最多 2 次)
+- 外部服务错误码不得透传给用户(必须转换)
 
-## Error Middleware
+## 错误中间件
 
 ```typescript
 function errorHandler(err: Error, req: Request, res: Response, _next: NextFunction) {
@@ -82,7 +82,7 @@ function errorHandler(err: Error, req: Request, res: Response, _next: NextFuncti
     });
   }
 
-  // Unknown error: do not expose details
+  // 未知错误:不暴露细节
   logger.error('Unexpected error', { error: err.message, stack: err.stack });
   return res.status(500).json({
     success: false,
@@ -92,13 +92,13 @@ function errorHandler(err: Error, req: Request, res: Response, _next: NextFuncti
 }
 ```
 
-## Error Handling Prohibitions
+## 错误处理禁止事项
 
-| Prohibited | Correct Practice |
+| 禁止 | 正确做法 |
 |------------|------------------|
-| `catch (e) { }` empty catch | At least `logger.error` or re-throw |
-| `catch (e) { console.log(e) }` | Use structured logging `logger.error` |
-| Pass through external errors to user | Convert to internal error codes and messages |
-| Use strings as error codes | Use constants/enums `Errors.xxx()` |
-| Write try-catch in Controller | Use middleware for unified handling |
-| Expose internal information in error messages | Only return information users need to know |
+| `catch (e) { }` 空 catch | 至少 `logger.error` 或重新抛出 |
+| `catch (e) { console.log(e) }` | 使用结构化日志 `logger.error` |
+| 将外部错误透传给用户 | 转换为内部错误码和错误消息 |
+| 使用字符串作为错误码 | 使用常量/枚举 `Errors.xxx()` |
+| 在 Controller 中编写 try-catch | 使用中间件统一处理 |
+| 在错误消息中暴露内部信息 | 只返回用户需要知道的信息 |

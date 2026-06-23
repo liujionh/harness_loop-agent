@@ -1,12 +1,12 @@
-"""create-change-dir.py — Change Directory Auto-Creation
-Usage: python .claude/hooks/create-change-dir.py <type> <name>
-Example: python .claude/hooks/create-change-dir.py feat user-auth
+"""create-change-dir.py — 变更目录自动创建
+用法: python .claude/hooks/create-change-dir.py <type> <name>
+示例: python .claude/hooks/create-change-dir.py feat user-auth
 """
 import sys, os
 from datetime import datetime, timezone
 
 def _sanitize_path_component(value: str) -> str:
-    """Sanitize path component to prevent path traversal"""
+    """对路径组件进行清洗以防止路径穿越"""
     import re
     value = os.path.basename(value)
     value = re.sub(r'[^\w\-.]', '-', value)
@@ -15,7 +15,7 @@ def _sanitize_path_component(value: str) -> str:
 
 def main():
     if len(sys.argv) < 3:
-        print('Usage: create-change-dir.py <type> <name>', file=sys.stderr)
+        print('用法: create-change-dir.py <type> <name>', file=sys.stderr)
         sys.exit(1)
 
     change_type = _sanitize_path_component(sys.argv[1])
@@ -34,27 +34,27 @@ def main():
 
     summary_path = os.path.join(change_dir, 'summary.md')
     with open(summary_path, 'w', encoding='utf-8') as f:
-        f.write(f"""# Change Summary: {name}
+        f.write(f"""# 变更摘要: {name}
 
-## Basic Information
-- Type: {change_type}
-- Created: {date_str}
-- Status: In Progress
+## 基本信息
+- 类型: {change_type}
+- 创建时间: {date_str}
+- 状态: 进行中
 
-## Stage Status
-| Stage | Status | Review Rounds | Notes |
+## 阶段状态
+| 阶段 | 状态 | 评审轮次 | 备注 |
 |-------|--------|---------------|-------|
-| Requirements Analysis | Pending | - | - |
-| Coding Implementation | Pending | - | - |
-| Review Check | Pending | - | - |
-| Verification Pass | Pending | - | - |
-| Delivery Confirmation | Pending | - | - |
+| 需求分析 | 待处理 | - | - |
+| 编码实现 | 待处理 | - | - |
+| 评审检查 | 待处理 | - | - |
+| 验证通过 | 待处理 | - | - |
+| 交付确认 | 待处理 | - | - |
 
-## Features Involved
-(To be filled by Agent)
+## 涉及功能
+(由 Agent 填写)
 
-## Key Decisions
-(To be filled by Agent)
+## 关键决策
+(由 Agent 填写)
 """)
 
     print(change_dir)

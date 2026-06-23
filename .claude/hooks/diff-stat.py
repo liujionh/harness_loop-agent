@@ -1,9 +1,8 @@
-"""diff-stat.py - cross-platform git diff summary.
+"""diff-stat.py - 跨平台 git diff 摘要。
 
-Default behavior reports current working/staged changes. If the working tree is
-clean, it only falls back to the last commit when that commit looks like a
-Harness feature commit. This avoids reporting framework maintenance commits as
-the "current diff" on a clean harness branch.
+默认行为报告当前工作区/暂存区的变更。当工作区干净时, 只有在上一次提交看起来是
+Harness 功能提交的情况下, 才会回退到该提交。这避免在干净的 harness 分支上把
+框架维护提交报告为"当前 diff"。
 """
 import subprocess, sys, os, json
 
@@ -63,7 +62,7 @@ def main():
         except Exception:
             pass
 
-    # Extract file list using the same baseline as stat
+    # 使用与 stat 相同的基线提取文件列表
     if stat_output and used_baseline:
         baseline_name_args = {
             'working': ['git', 'diff', '--name-only'],
@@ -85,7 +84,7 @@ def main():
         except Exception:
             pass
 
-    # If name-only also failed, try to parse file names from stat output
+    # 若 name-only 也失败, 则尝试从 stat 输出中解析文件名
     if not files_list and stat_output:
         for line in stat_output.split('\n'):
             line = line.strip()

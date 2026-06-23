@@ -1,128 +1,128 @@
 ---
 name: harness-debugging
-description: Debugging skill — Provides systematic problem localization and fixing processes for Agents
+description: 调试技能 — 为 Agent 提供系统化的问题定位与修复流程
 origin: harness
 ---
 
-# Debugging Skill (harness-debugging)
+# 调试技能(harness-debugging)
 
-## Applicable Scenarios
+## 适用场景
 
-- Quality gate failures (build/typecheck/lint/test errors)
-- Test case failures
-- Runtime errors or abnormal behavior
-- Agent implementation results don't match expectations
+- 质量门禁失败(build/typecheck/lint/test 错误)
+- 测试用例失败
+- 运行时错误或异常行为
+- Agent 实现结果与预期不符
 
-## 5-Step Debugging Protocol
+## 5 步调试协议
 
-### Step 1: Confirm Problem
+### Step 1:确认问题
 
-**Goal**: Accurately describe "what behavior is wrong"
-
-```
-1. Read full error message (don't just look at first line)
-2. Confirm exact location of error (file:line number)
-3. Confirm error type:
-   - Compile error → Type mismatch, missing import, syntax error
-   - Test failure → Assertion mismatch, Mock configuration error, async issue
-   - Runtime error → Null pointer, out of bounds, permission issue
-   - Logic error → Output doesn't match expectation but no error
-4. Record: Expected behavior vs actual behavior
-```
-
-### Step 2: Minimize Reproduction
-
-**Goal**: Find minimal trigger condition
+**目标**:准确描述"什么行为是错的"
 
 ```
-1. Confirm if reproduction steps are stable (happens every time? intermittent?)
-2. Remove irrelevant code, find minimal trigger scenario
-3. Compare: what code changed before this appeared? (git diff)
-4. If test failure: run test alone `npx jest path/to/test -t "test name"`
+1. 阅读完整错误信息(不要只看第一行)
+2. 确认错误的准确位置(文件:行号)
+3. 确认错误类型:
+   - 编译错误 → 类型不匹配、缺失导入、语法错误
+   - 测试失败 → 断言不匹配、Mock 配置错误、异步问题
+   - 运行时错误 → 空指针、越界、权限问题
+   - 逻辑错误 → 输出与预期不符但无报错
+4. 记录:期望行为 vs 实际行为
 ```
 
-### Step 3: Analyze Root Cause
+### Step 2:最小化复现
 
-**Goal**: Find "why it's wrong"
-
-```
-Method A — Binary Search (most effective):
-  1. Comment out half the code
-  2. Problem still exists → Problem in remaining half
-  3. Problem disappears → Problem in commented half
-  4. Repeat until located to specific line
-
-Method B — Log Tracing:
-  1. Insert logger.info outputs at key paths to output variable values
-  2. Trace data flow: input → processing → output
-  3. Find location where data first "goes wrong"
-
-Method C — Hypothesis Verification:
-  1. List 3 most likely root cause hypotheses
-  2. Design verification experiment for each hypothesis
-  3. Verify from highest to lowest probability
-  4. Narrow scope by elimination
-```
-
-### Step 4: Minimal Fix
-
-**Goal**: Only change what must be changed, no more
+**目标**:找到最小触发条件
 
 ```
-1. Only modify the single point causing the problem
-2. No "convenience refactoring" — fixing and refactoring are two independent operations
-3. Immediately run failing tests after fix to confirm pass
-4. Run complete test suite to confirm no regression
+1. 确认复现步骤是否稳定(每次都出现?偶发?)
+2. 移除无关代码,找到最小触发场景
+3. 对比:出现前改动了哪些代码?(git diff)
+4. 若测试失败:单独运行该测试 `npx jest path/to/test -t "test name"`
 ```
 
-### Step 5: Verification and Recording
+### Step 3:分析根因
 
-**Goal**: Ensure fix is effective and doesn't introduce new problems
+**目标**:找到"为什么错了"
 
 ```
-1. Run complete quality gate (build + typecheck + lint + test)
-2. Check coverage hasn't decreased
-3. Record in progress.txt:
-   - Problem: One-sentence description
-   - Root cause: Why it happened
-   - Fix: What was done
-   - Lesson: How to avoid in future
+方法 A — 二分查找(最有效):
+  1. 注释掉一半代码
+  2. 问题仍存在 → 问题在剩余一半
+  3. 问题消失 → 问题在被注释的一半
+  4. 重复,直到定位到具体行
+
+方法 B — 日志追踪:
+  1. 在关键路径插入 logger.info 输出变量值
+  2. 追踪数据流:输入 → 处理 → 输出
+  3. 找到数据首次"出错"的位置
+
+方法 C — 假设验证:
+  1. 列出 3 个最可能的根因假设
+  2. 为每个假设设计验证实验
+  3. 从最高概率到最低概率依次验证
+  4. 通过排除法缩小范围
 ```
 
-## Common Error Quick Reference
+### Step 4:最小修复
 
-### TypeScript Compile Errors
+**目标**:只改必须改的,绝不多改
 
-| Error | Common Cause | Quick Fix |
-|-------|--------------|-----------|
-| `Cannot find module 'xxx'` | Package not installed or missing @types | `npm install xxx @types/xxx` |
-| `Type 'X' is not assignable to type 'Y'` | Type mismatch | Check interface definition, add type assertion or fix type |
-| `Property 'xxx' does not exist on type 'Y'` | Missing property definition | Check interface definition, extend type |
-| `Cannot find name 'xxx'` | Missing import | Add `import` statement |
+```
+1. 只修改导致问题的那一处
+2. 禁止"顺手重构"——修复与重构是两个独立操作
+3. 修复后立即运行失败测试以确认通过
+4. 运行完整测试套件确认无回归
+```
 
-### Jest Test Errors
+### Step 5:验证与记录
 
-| Error | Common Cause | Quick Fix |
-|-------|--------------|-----------|
-| `expected received` | Actual value doesn't match expectation | Use `console.log` to output actual value for comparison |
-| `TypeError: xxx is not a function` | Mock not correctly configured | Check `jest.fn()` or `jest.mock()` |
-| `Cannot read property of undefined` | Async data not awaited | Add `await` or `resolves` |
-| `Timeout - Async callback not invoked` | Test timeout | Check if Promise resolves |
-| `Jest did not exit one second after the test` | Uncleaned timer/connection | Add `afterEach` cleanup |
+**目标**:确保修复有效且不引入新问题
 
-### Express Runtime Errors
+```
+1. 运行完整质量门禁(build + typecheck + lint + test)
+2. 检查覆盖率未下降
+3. 记录到 progress.txt:
+   - 问题:一句话描述
+   - 根因:为何发生
+   - 修复:做了什么
+   - 教训:今后如何避免
+```
 
-| Error | Common Cause | Quick Fix |
-|-------|--------------|-----------|
-| `Cannot read property of undefined` | Request body not parsed | Check `express.json()` middleware |
-| `Cannot set headers after they are sent` | Multiple res.send calls | Ensure each request only sends response once |
-| `ECONNREFUSED` | External service not started | Check service address and port |
-| `UnhandledPromiseRejection` | Missing async error handling | Add try-catch or `.catch()` |
+## 常见错误速查
 
-## Debugging Discipline
+### TypeScript 编译错误
 
-1. **Don't guess**: First reproduce, then analyze, finally fix
-2. **Don't change multiple places at once**: Only change one place at a time, verify before changing next
-3. **Don't skip tests**: Must run tests to confirm after fix
-4. **Don't over-fix**: Only fix bugs, no extra refactoring
-5. **Record lessons**: Root cause and fix plan for every bug should be recorded in progress.txt
+| 错误 | 常见原因 | 快速修复 |
+|------|---------|---------|
+| `Cannot find module 'xxx'` | 包未安装或缺失 @types | `npm install xxx @types/xxx` |
+| `Type 'X' is not assignable to type 'Y'` | 类型不匹配 | 检查接口定义,添加类型断言或修正类型 |
+| `Property 'xxx' does not exist on type 'Y'` | 缺失属性定义 | 检查接口定义,扩展类型 |
+| `Cannot find name 'xxx'` | 缺失导入 | 添加 `import` 语句 |
+
+### Jest 测试错误
+
+| 错误 | 常见原因 | 快速修复 |
+|------|---------|---------|
+| `expected received` | 实际值与预期不符 | 用 `console.log` 输出实际值进行对比 |
+| `TypeError: xxx is not a function` | Mock 未正确配置 | 检查 `jest.fn()` 或 `jest.mock()` |
+| `Cannot read property of undefined` | 异步数据未 await | 添加 `await` 或 `resolves` |
+| `Timeout - Async callback not invoked` | 测试超时 | 检查 Promise 是否 resolve |
+| `Jest did not exit one second after the test` | 未清理的定时器/连接 | 添加 `afterEach` 清理 |
+
+### Express 运行时错误
+
+| 错误 | 常见原因 | 快速修复 |
+|------|---------|---------|
+| `Cannot read property of undefined` | 请求体未解析 | 检查 `express.json()` 中间件 |
+| `Cannot set headers after they are sent` | 多次调用 res.send | 确保每个请求只发送一次响应 |
+| `ECONNREFUSED` | 外部服务未启动 | 检查服务地址和端口 |
+| `UnhandledPromiseRejection` | 缺少异步错误处理 | 添加 try-catch 或 `.catch()` |
+
+## 调试纪律
+
+1. **不要猜测**:先复现,再分析,最后修复
+2. **不要一次改多处**:一次只改一处,验证后再改下一处
+3. **不要跳过测试**:修复后必须运行测试确认
+4. **不要过度修复**:只修 bug,不做额外重构
+5. **记录教训**:每个 bug 的根因和修复方案都应记入 progress.txt

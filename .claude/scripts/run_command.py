@@ -1,27 +1,27 @@
 """
-run_command.py — Unified Command Execution Utility
+run_command.py — 统一命令执行工具
 
-Solves three problems:
-1. npm/npx need .cmd suffix on Windows
-2. Multi-step commands with shell connectors (&&) are split and executed sequentially
-3. Unified timeout, cwd, env, and failure reason recording
+解决三个问题:
+1. npm/npx 在 Windows 上需要 .cmd 后缀
+2. 带 shell 连接符(&&)的多步命令会被拆分并按顺序执行
+3. 统一的 timeout、cwd、env 以及失败原因记录
 
-Usage (import as module):
+用法(作为模块导入):
     from run_command import run_command, run_pipeline_command
 
-    # Single command
+    # 单条命令
     ok, out, err = run_command("npm run build", cwd=".", timeout=120)
 
-    # Multi-step command with && (auto-split sequential execution)
+    # 带 && 的多步命令(自动拆分按顺序执行)
     ok, out, err = run_command("npm install && npm run build", cwd=".")
 
-    # Pipe/redirect command (requires shell=True scenario)
+    # 管道/重定向命令(需要 shell=True 的场景)
     ok, out, err = run_command("npm audit --json 2>/dev/null", cwd=".", use_shell=True)
 
-    # Structured argv, avoid shell quoting differences
+    # 结构化 argv,避免 shell 引号差异
     ok, out, err = run_command(["npm", "run", "build"], cwd=".")
 
-    # Multi-step structured command
+    # 多步结构化命令
     ok, out, err = run_command([["npm", "install"], ["npm", "run", "build"]], cwd=".")
 """
 import os
@@ -30,7 +30,7 @@ import subprocess
 from typing import Sequence
 
 
-# Commands requiring .cmd suffix on Windows
+# 在 Windows 上需要 .cmd 后缀的命令
 _CMD_SUFFIX_MAP = {
     "npm": "npm.cmd",
     "npx": "npx.cmd",
@@ -38,15 +38,15 @@ _CMD_SUFFIX_MAP = {
 
 
 def _resolve_cmd(name: str) -> str:
-    """Map npm/npx to npm.cmd/npx.cmd on Windows"""
+    """在 Windows 上将 npm/npx 映射为 npm.cmd/npx.cmd"""
     if os.name == "nt":
         return _CMD_SUFFIX_MAP.get(name, name)
     return name
 
 
 def _split_chain(command: str) -> list[str]:
-    """Split command chain by && (only supports &&, not ||).
-    Commands containing ||, |, >, <, 2> are not split and executed by shell.
+    """按 && 拆分命令链(仅支持 &&,不支持 ||)。
+    含有 ||、|、>、<、2> 的命令不会被拆分,而是交给 shell 执行。
     """
     shell_chars = ["||", "|", ">", "<", "2>", "2>/dev/null"]
     for ch in shell_chars:
@@ -67,10 +67,10 @@ def run_command(
     env: dict | None = None,
     use_shell: bool = False,
 ) -> tuple[bool, str, str]:
-    """Execute command, return (success, stdout, stderr).
+    """执行命令,返回 (success, stdout, stderr)。
 
-    Split && chained commands into multi-step sequential execution.
-    Commands with pipes/redirects use shell=True (only when use_shell=True or shell operators detected).
+    将 && 串联的命令拆分为多步按顺序执行。
+    带管道/重定向的命令使用 shell=True(仅当 use_shell=True 或检测到 shell 操作符时)。
     """
     if isinstance(command, (list, tuple)):
         return _run_structured(command, cwd, timeout, env)
@@ -82,7 +82,7 @@ def run_command(
     if len(steps) <= 1:
         return _run_single(command, cwd, timeout, env)
 
-    # Multi-step sequential execution: stop on any failure
+    # 多步顺序执行:任一步失败即停止
     all_stdout = []
     all_stderr = []
     for step in steps:
@@ -101,10 +101,10 @@ def _run_structured(
     timeout: int,
     env: dict | None,
 ) -> tuple[bool, str, str]:
-    """Execute structured command.
+    """执行结构化命令。
 
-    ["npm", "run", "build"] represents single argv;
-    [["npm", "install"], ["npm", "test"]] represents multi-step sequential execution.
+    ["npm", "run", "build"] 表示单个 argv;
+    [["npm", "install"], ["npm", "test"]] 表示多步顺序执行。
     """
     if not command:
         return False, "", "empty command"
@@ -125,7 +125,7 @@ def _run_structured(
 
 
 def _needs_shell(command: str) -> bool:
-    """Detect if command contains shell operators requiring shell interpretation"""
+    """检测命令是否含有需要 shell 解释的操作符"""
     shell_ops = ["||", "|", ">", "<", "2>", "$(", "`"]
     return any(op in command for op in shell_ops)
 
@@ -133,7 +133,7 @@ def _needs_shell(command: str) -> bool:
 def _run_with_shell(
     command: str, cwd: str | None, timeout: int, env: dict | None
 ) -> tuple[bool, str, str]:
-    """Execute using shell=True (for commands with pipes/redirects)"""
+    """使用 shell=True 执行(用于带管道/重定向的命令)"""
     try:
         result = subprocess.run(
             command,
@@ -156,7 +156,7 @@ def _run_with_shell(
 def _run_single(
     command: str, cwd: str | None, timeout: int, env: dict | None
 ) -> tuple[bool, str, str]:
-    """Execute single command (no shell connectors)"""
+    """执行单条命令(无 shell 连接符)"""
     try:
         parts = shlex.split(command, posix=os.name != "nt")
         return _run_argv(parts, cwd, timeout, env)
@@ -167,7 +167,7 @@ def _run_single(
 def _run_argv(
     parts: list[str], cwd: str | None, timeout: int, env: dict | None
 ) -> tuple[bool, str, str]:
-    """Execute argv command, handle Windows npm/npx suffix."""
+    """执行 argv 命令,处理 Windows 下 npm/npx 的后缀。"""
     try:
         if not parts:
             return False, "", "empty command"
@@ -195,8 +195,8 @@ def _run_argv(
 def run_pipeline_command(
     name: str, command: str, cwd: str, timeout: int = 60
 ) -> tuple[bool, str]:
-    """Gate-specific: run single gate command, return (pass, error_message).
-    Silent on success (return empty string), return formatted error on failure.
+    """质量门禁专用:运行单条质量门禁命令,返回 (pass, error_message)。
+    成功时静默(返回空字符串),失败时返回格式化的错误信息。
     """
     ok, stdout, stderr = run_command(command, cwd=cwd, timeout=timeout)
     if not ok:

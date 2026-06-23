@@ -1,88 +1,88 @@
 ---
 name: harness-verification
-description: Harness verification skill — 8-phase quality gate pipeline execution protocol
+description: Harness 验证技能 — 8 阶段质量门禁流水线执行协议
 origin: harness
 ---
 
-# Verification Skill
+# 验证技能
 
-## Applicable Scenarios
-- Verify functionality meets test_steps after coding completion
-- Execute complete quality gate pipeline after review approval
-- Any time code quality needs confirmation
+## 适用场景
+- 编码完成后验证功能是否满足 test_steps
+- 评审通过后执行完整质量门禁流水线
+- 任何时候需要确认代码质量
 
-## 8-Phase Verification Pipeline
+## 8 阶段验证流水线
 
-### Phase 1: Build Verification (required)
+### 阶段 1:构建验证(必需)
 ```bash
-# Read build_command from .harness/config/harness.json
+# 从 .harness/config/harness.json 读取 build_command
 npm run build
-# Pass condition: exit code = 0
+# 通过条件:exit code = 0
 ```
 
-### Phase 2: Type Check (required)
+### 阶段 2:类型检查(必需)
 ```bash
-# Read typecheck_command from harness.json
+# 从 harness.json 读取 typecheck_command
 npx tsc --noEmit
-# Pass condition: exit code = 0
+# 通过条件:exit code = 0
 ```
 
-### Phase 3: Code Standards (optional)
+### 阶段 3:代码规范(可选)
 ```bash
-# Read lint_command from harness.json
+# 从 harness.json 读取 lint_command
 npm run lint
-# Pass condition: exit code = 0
-# Can SKIP if command doesn't exist
+# 通过条件:exit code = 0
+# 命令不存在时可 SKIP
 ```
 
-### Phase 4: Test Suite (required)
+### 阶段 4:测试套件(必需)
 ```bash
-# Read test_command from harness.json
+# 从 harness.json 读取 test_command
 npm test -- --coverage
-# Pass condition: All pass + coverage ≥ min_coverage (default 80%)
+# 通过条件:全部通过 + 覆盖率 ≥ min_coverage(默认 80%)
 ```
 
-### Phase 5: Security Scan (optional)
+### 阶段 5:安全扫描(可选)
 ```bash
-# Phase 5a: Sensitive information pattern scan
+# 阶段 5a:敏感信息模式扫描
 python .claude/hooks/security-scan.py
-# Pass condition: exit code = 0
+# 通过条件:exit code = 0
 
-# Phase 5b: Dependency security audit
+# 阶段 5b:依赖安全审计
 npm audit --audit-level=high
-# Pass condition: exit code = 0
+# 通过条件:exit code = 0
 
-# Phase 5c: Environment variable leak check
-# Search for hardcoded process.env references in src/
+# 阶段 5c:环境变量泄露检查
+# 在 src/ 中搜索硬编码的 process.env 引用
 ```
 
-### Phase 6: Diff Review (optional)
+### 阶段 6:Diff 审查(可选)
 ```bash
 python .claude/hooks/diff-stat.py
-# Pass condition: Only expected files changed
+# 通过条件:只有预期的文件被改动
 ```
 
-### Phase 7: Runtime Smoke Test (optional)
+### 阶段 7:运行时冒烟测试(可选)
 ```bash
 python .claude/hooks/smoke-test.py
-# Start dev server → call health/register/login/CRUD → verify 401
-# Can SKIP for pure frontend projects
+# 启动 dev 服务器 → 调用 health/register/login/CRUD → 验证 401
+# 纯前端项目可 SKIP
 ```
 
-### Phase 8: Cross-File Consistency Check (required)
+### 阶段 8:跨文件一致性检查(必需)
 ```bash
 python .claude/hooks/consistency-check.py
-# Check 7 types of cross-file issues: import paths/model field names/constructor arguments/type imports/Props/dependency declarations/route parameters
-# Pass condition: Zero CRITICAL/HIGH issues
+# 检查 7 类跨文件问题:导入路径/模型字段名/构造函数参数/类型导入/Props/依赖声明/路由参数
+# 通过条件:零 CRITICAL/HIGH 问题
 ```
 
-## SKIP Rules
+## SKIP 规则
 
-- **required gates** (Phase 1/2/4/8) missing command → **FAIL** (project configuration incomplete)
-- **optional gates** (Phase 3/5/6/7) missing command → **SKIP** (record reason)
-- Distinction rules read from `pipeline.required_gates`, default `[build, typecheck, tests, consistency]`
+- **必需门禁**(阶段 1/2/4/8)缺失命令 → **FAIL**(项目配置不完整)
+- **可选门禁**(阶段 3/5/6/7)缺失命令 → **SKIP**(记录原因)
+- 必需/可选的区分规则从 `pipeline.required_gates` 读取,默认为 `[build, typecheck, tests, consistency]`
 
-## Output Format
+## 输出格式
 
 ```markdown
 # Verification Report
@@ -106,24 +106,24 @@ python .claude/hooks/consistency-check.py
 ## Confidence: HIGH | MEDIUM | LOW
 ```
 
-## Key Principles
+## 关键原则
 
-1. **Mechanized judgment**: All gates judged by exit code or script output, zero subjective judgment
-2. **Short-circuit failure**: Any phase failure immediately stops subsequent phases, return to coding for fix
-3. **Don't modify code**: Verifier only reports, doesn't fix
-4. **Commands configurable**: All commands read from harness.json, not hardcoded
-5. **required vs optional**: required missing=FAIL, optional missing=SKIP
-6. **failure-log forced write**: Any FAIL or unexpected SKIP must append to `.harness/failure-log.jsonl`
+1. **机械化判定**:所有门禁以 exit code 或脚本输出判定,零主观判断
+2. **短路失败**:任一阶段失败立即停止后续阶段,返回编码修复
+3. **不修改代码**:验证器只报告,不修复
+4. **命令可配置**:所有命令从 harness.json 读取,非硬编码
+5. **必需 vs 可选**:必需缺失 = FAIL,可选缺失 = SKIP
+6. **failure-log 强制写入**:任何 FAIL 或意外 SKIP 都必须追加到 `.harness/failure-log.jsonl`
 
-## Gate Failure Handling
+## 门禁失败处理
 
-| Failed Phase | Handling Method |
-|--------------|-----------------|
-| Build | Return to coding phase to fix compile errors |
-| TypeCheck | Return to coding phase to fix type errors |
-| Lint | Return to coding phase to fix code style |
-| Tests | Return to coding phase to fix tests or supplement tests |
-| Security | Return to coding phase to remove sensitive information |
-| Diff | Check if unexpected files were changed |
-| Smoke | Return to coding phase to fix runtime issues |
-| Consistency | Return to coding phase to fix cross-file inconsistencies |
+| 失败阶段 | 处理方式 |
+|---------|---------|
+| Build | 返回编码阶段修复编译错误 |
+| TypeCheck | 返回编码阶段修复类型错误 |
+| Lint | 返回编码阶段修复代码风格 |
+| Tests | 返回编码阶段修复或补充测试 |
+| Security | 返回编码阶段移除敏感信息 |
+| Diff | 检查是否改动了非预期文件 |
+| Smoke | 返回编码阶段修复运行时问题 |
+| Consistency | 返回编码阶段修复跨文件不一致 |

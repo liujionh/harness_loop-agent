@@ -1,73 +1,73 @@
-# L2 Review Phase Context
+# L2 评审阶段上下文
 
-> Phase 4 specific: Load this file when entering review.
+> Phase 4 专用:进入评审时加载本文件。
 
-## Review Checklist
+## 评审清单
 
-### Stage 1: Spec Compliance
+### 第一阶段:规格符合性
 
-- [ ] Implementation covers all functional points in feature description
-- [ ] Each test_step has corresponding test
-- [ ] No over-implementation beyond requirements
-- [ ] spec.md acceptance criteria all satisfied
-- [ ] Hard constraints observed
+- [ ] 实现覆盖 feature 描述中的所有功能点
+- [ ] 每个 test_step 都有对应测试
+- [ ] 无超出需求范围的过度实现
+- [ ] spec.md 验收标准全部满足
+- [ ] 硬约束得到遵守
 
-### Stage 2: Test Validity
+### 第二阶段:测试有效性
 
-- [ ] Tests verify behavior described by test_step (not just calling functions)
-- [ ] No empty assertions (expect(true).toBe(true))
-- [ ] Edge cases covered
-- [ ] Exception paths covered
-- [ ] Mock usage reasonable (not over-mocked)
-- [ ] Test naming clear
+- [ ] 测试验证 test_step 所描述的行为(而不只是调用函数)
+- [ ] 无空断言(expect(true).toBe(true))
+- [ ] 边界情况已覆盖
+- [ ] 异常路径已覆盖
+- [ ] Mock 使用合理(未过度 mock)
+- [ ] 测试命名清晰
 
-### Stage 3: Code Quality
+### 第三阶段:代码质量
 
-- [ ] Error handling complete (no silent swallowing)
-- [ ] No hardcoded magic values
-- [ ] Naming clear and consistent
-- [ ] Functions ≤ 50 lines
-- [ ] Files ≤ 800 lines
-- [ ] Nesting ≤ 4 levels
-- [ ] Layered architecture compliant
-- [ ] No security risks
+- [ ] 错误处理完整(无静默吞没)
+- [ ] 无硬编码魔法值
+- [ ] 命名清晰且一致
+- [ ] 函数 ≤ 50 行
+- [ ] 文件 ≤ 800 行
+- [ ] 嵌套 ≤ 4 层
+- [ ] 符合分层架构
+- [ ] 无安全风险
 
-## Severity Quick Reference
+## 严重级别速查
 
-| Level | Trigger Condition | Action |
+| 级别 | 触发条件 | 处理 |
 |-------|-------------------|--------|
-| CRITICAL | Security vulnerabilities/data loss/functional failure | Block, return to Phase 3 |
-| HIGH | Logic errors/invalid tests/important quality | Strongly recommend fix |
-| MEDIUM | Maintainability/naming/minor architecture deviations | Consider fix |
-| LOW | Style/comments/minor refactoring | Optional |
+| CRITICAL | 安全漏洞/数据丢失/功能失效 | 阻断,退回 Phase 3 |
+| HIGH | 逻辑错误/无效测试/重要质量问题 | 强烈建议修复 |
+| MEDIUM | 可维护性/命名/轻微架构偏离 | 考虑修复 |
+| LOW | 风格/注释/轻微重构 | 可选 |
 
-## Common Anti-Pattern Quick Reference
+## 常见反模式速查
 
-### Security Class
-- Hardcoded keys/credentials → CRITICAL
-- SQL concatenation → CRITICAL
-- Unvalidated user input → CRITICAL
-- Unescaped output → HIGH
+### 安全类
+- 硬编码密钥/凭据 → CRITICAL
+- SQL 字符串拼接 → CRITICAL
+- 未校验的用户输入 → CRITICAL
+- 未转义的输出 → HIGH
 
-### Testing Class
-- Empty assertions → HIGH
-- Over-mocking → MEDIUM
-- Only test happy path → HIGH
-- Tests coupled to implementation → MEDIUM
+### 测试类
+- 空断言 → HIGH
+- 过度 mock → MEDIUM
+- 只测正常路径 → HIGH
+- 测试与实现耦合 → MEDIUM
 
-### Code Class
-- Fat Controller → HIGH
-- Cross-layer direct dependency → HIGH
-- Silent error swallowing → CRITICAL
-- Magic numbers → MEDIUM
+### 代码类
+- 臃肿 Controller → HIGH
+- 跨层直接依赖 → HIGH
+- 静默吞没错误 → CRITICAL
+- 魔法数字 → MEDIUM
 
-### Architecture Class
-- Circular dependency → HIGH
-- Primitive obsession → MEDIUM
-- Over-abstraction → LOW
+### 架构类
+- 循环依赖 → HIGH
+- 基本类型偏执(Primitive obsession) → MEDIUM
+- 过度抽象 → LOW
 
-## Review Conclusion Rules
+## 评审结论规则
 
-- **APPROVED**: Zero CRITICAL, zero or few HIGH
-- **NEEDS_CHANGES**: Any CRITICAL or many HIGH
-- Coding review maximum 2 rounds, beyond that escalate to human decision
+- **APPROVED**:零 CRITICAL,零或少量 HIGH
+- **NEEDS_CHANGES**:存在任意 CRITICAL 或大量 HIGH
+- 编码评审最多 2 轮,超出则升级为人工决策

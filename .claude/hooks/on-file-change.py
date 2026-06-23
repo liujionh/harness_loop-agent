@@ -1,11 +1,11 @@
-"""on-file-change.py — File Change Tracker
-Triggered by Claude Code PostToolUse hook (Write|Edit tools)
-Records files modified in this session for use by /harness-save
+"""on-file-change.py — 文件变更跟踪器
+由 Claude Code PostToolUse 钩子触发(Write|Edit 工具)
+记录本会话中修改的文件, 供 /harness-save 使用
 """
 import sys, json, os, signal, atexit
 from datetime import datetime, timezone
 
-# Windows pipe protection
+# Windows 管道保护
 try:
     signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 except (AttributeError, OSError):
@@ -24,7 +24,7 @@ def _suppress_broken_pipe():
 atexit.register(_suppress_broken_pipe)
 
 def normalize_project_path(project_dir, file_path):
-    """Return a stable project-relative path with forward slashes."""
+    """返回稳定的项目相对路径(使用正斜杠)。"""
     candidate = file_path
     if not os.path.isabs(candidate):
         candidate = os.path.join(project_dir, candidate)
@@ -43,7 +43,7 @@ def main():
     try:
         raw = sys.stdin.read()
     except Exception as e:
-        print(f'[on-file-change] stdin read error: {e}', file=sys.stderr)
+        print(f'[on-file-change] stdin 读取错误: {e}', file=sys.stderr)
         return
 
     if not raw:
@@ -52,7 +52,7 @@ def main():
     try:
         data = json.loads(raw)
     except Exception as e:
-        print(f'[on-file-change] JSON parse error: {e}', file=sys.stderr)
+        print(f'[on-file-change] JSON 解析错误: {e}', file=sys.stderr)
         return
 
     tool_input = data.get('tool_input', {})
@@ -61,7 +61,7 @@ def main():
     if not file_path:
         return
 
-    # Locate project directory and tracking file
+    # 定位项目目录和跟踪文件
     project_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     harness_dir = os.path.join(project_dir, '.harness')
     tracking_file = os.path.join(harness_dir, '.session-changes.txt')
@@ -70,7 +70,7 @@ def main():
     if not rel_path:
         return
 
-    # Skip Harness internal state and hook itself to avoid circular tracking and noise.
+    # 跳过 Harness 内部状态和钩子自身, 以避免循环跟踪和噪声。
     skip_prefixes = ('.harness/', '.claude/hooks/')
     skip_names = {'.dirty-marker.json', '.session-changes.txt'}
     if rel_path.startswith(skip_prefixes) or os.path.basename(rel_path) in skip_names:
@@ -78,7 +78,7 @@ def main():
 
     os.makedirs(harness_dir, exist_ok=True)
 
-    # Dedup: each file recorded only once, exact match on split path to avoid substring false positives.
+    # 去重: 每个文件只记录一次, 对分割后的路径进行精确匹配以避免子串误判。
     existing_paths = set()
     if os.path.exists(tracking_file):
         try:
@@ -93,7 +93,7 @@ def main():
     if rel_path in existing_paths:
         return
 
-    # Append record
+    # 追加记录
     timestamp = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     try:
         with open(tracking_file, 'a', encoding='utf-8') as f:

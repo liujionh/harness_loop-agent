@@ -1,18 +1,18 @@
-"""consistency-check.py — Cross-file Consistency Check
+"""consistency-check.py — 跨文件一致性检查
 
-Addresses 7 categories of cross-file consistency blind spots in AI coding:
-1. Import paths do not exist
-2. Model field name mismatches (tests vs definitions)
-3. Constructor parameter mismatches
-4. Type import location errors
-5. Component Props type inconsistencies
-6. Undeclared dependencies
-7. Route parameter type errors
+针对 AI 编码中 7 类跨文件一致性盲点:
+1. 导入路径不存在
+2. 模型字段名不匹配(测试与定义不一致)
+3. 构造函数参数不匹配
+4. 类型导入位置错误
+5. 组件 Props 类型不一致
+6. 未声明的依赖
+7. 路由参数类型错误
 
-Supports mixed-language projects (e.g., FastAPI + Next.js).
+支持多语言混合项目(如 FastAPI + Next.js)。
 
-Usage: python .claude/hooks/consistency-check.py [--project-root DIR] [--language python,typescript]
-Exit 0 = zero issues, Exit 1 = has issues, Exit 2 = configuration error
+用法: python .claude/hooks/consistency-check.py [--project-root DIR] [--language python,typescript]
+退出码 0 = 零问题, 退出码 1 = 存在问题, 退出码 2 = 配置错误
 """
 
 import sys
@@ -25,7 +25,7 @@ from collections import defaultdict
 
 
 def resolve_project_root():
-    """Locate project root via git rev-parse"""
+    """通过 git rev-parse 定位项目根目录"""
     import subprocess
     try:
         result = subprocess.run(
@@ -49,7 +49,7 @@ def load_harness_config(root):
 
 
 def detect_languages(root, config):
-    """Detect all languages used in the project (supports mixed projects like FastAPI + Next.js)"""
+    """检测项目中使用的所有语言(支持 FastAPI + Next.js 等混合项目)"""
     langs = set()
 
     def add_language(value):
@@ -61,7 +61,7 @@ def detect_languages(root, config):
         elif value:
             langs.add(value)
 
-    # 1. Command-line override, e.g. --language python,typescript.
+    # 1. 命令行覆盖, 例如 --language python,typescript。
     if '--language' in sys.argv:
         idx = sys.argv.index('--language')
         if idx + 1 < len(sys.argv):
@@ -70,17 +70,17 @@ def detect_languages(root, config):
 
     project = config.get('project', {})
 
-    # 2. Configured backend language may coexist with frontend.
+    # 2. 配置的后端语言可能与前端共存。
     if not langs:
         for l in project.get('language', '').split(','):
             add_language(l)
 
-    # 3. Frontend config always supplements language, even when backend is python.
+    # 3. 前端配置始终补充语言, 即使后端是 python。
     frontend = project.get('frontend', '')
     if frontend and frontend.lower() not in ('', 'none', 'false', 'no'):
         add_language(frontend)
 
-    # 4. Filesystem probing supplements config and covers partially generated apps.
+    # 4. 文件系统探测补充配置, 覆盖部分生成的应用。
     has_ts = (os.path.exists(os.path.join(root, 'package.json'))
               or os.path.exists(os.path.join(root, 'web', 'package.json'))
               or os.path.isdir(os.path.join(root, 'web', 'src'))
@@ -98,7 +98,7 @@ def detect_languages(root, config):
     return langs if langs else {'unknown'}
 
 
-# ─── Python Consistency Checks ───
+# ─── Python 一致性检查 ───
 
 def get_python_source_dirs(root):
     dirs = []
@@ -119,7 +119,7 @@ def get_python_test_dirs(root):
 
 
 def parse_python_imports(filepath):
-    """Extract all import statements from a file"""
+    """从文件中提取所有 import 语句"""
     try:
         with open(filepath, 'r', encoding='utf-8') as f:
             content = f.read()
@@ -140,12 +140,12 @@ def parse_python_imports(filepath):
 
 
 def resolve_python_module_to_path(root, module_name, source_dirs):
-    """Resolve a Python module name to a file path"""
+    """将 Python 模块名解析为文件路径"""
     parts = module_name.split('.')
     for src_dir in source_dirs:
         candidates = [parts]
-        # backend/src is commonly imported as "src.*"; treat that prefix as the
-        # source root itself instead of looking for backend/src/src.
+        # backend/src 通常以 "src.*" 形式被导入; 把该前缀当作源码根目录本身,
+        # 而不是去查找 backend/src/src。
         if parts and parts[0] == os.path.basename(src_dir):
             candidates.append(parts[1:])
 
@@ -162,7 +162,7 @@ def resolve_python_module_to_path(root, module_name, source_dirs):
 
 
 def extract_python_class_fields(filepath):
-    """Extract class definitions and their fields from a Python file"""
+    """从 Python 文件中提取类定义及其字段"""
     try:
         with open(filepath, 'r', encoding='utf-8') as f:
             content = f.read()
@@ -195,7 +195,7 @@ def extract_python_class_fields(filepath):
 
 
 def extract_python_constructor_args(filepath, class_name):
-    """Extract parameter names from a class constructor"""
+    """提取类构造函数的参数名"""
     try:
         with open(filepath, 'r', encoding='utf-8') as f:
             content = f.read()
@@ -216,7 +216,7 @@ def extract_python_constructor_args(filepath, class_name):
 
 
 def check_python_import_paths(root, source_dirs, test_dirs):
-    """Check whether import paths in a Python test file are valid"""
+    """检查 Python 测试文件中的导入路径是否有效"""
     issues = []
     all_source_dirs = source_dirs[:]
     backend_src = os.path.join(root, 'backend', 'src')
@@ -243,14 +243,14 @@ def check_python_import_paths(root, source_dirs, test_dirs):
                         issues.append({
                             'type': 'IMPORT_PATH_INVALID',
                             'file': rel_path,
-                            'detail': f"import '{imp}' does not resolve to any source file",
+                            'detail': f"import '{imp}' 无法解析到任何源文件",
                             'severity': 'HIGH'
                         })
     return issues
 
 
 def _extract_top_level_kwargs(args_str):
-    """Extract top-level keyword argument names from a constructor argument string, correctly handling nested parentheses and commas"""
+    """从构造函数参数字符串中提取顶层关键字参数名, 正确处理嵌套的括号与逗号"""
     kwargs = []
     current = []
     depth = 0
@@ -273,7 +273,7 @@ def _extract_top_level_kwargs(args_str):
         else:
             current.append(ch)
         i += 1
-    # Handle the last segment
+    # 处理最后一段
     segment = ''.join(current).strip()
     if segment:
         kw_match = re.search(r'^(\w+)\s*=', segment)
@@ -283,7 +283,7 @@ def _extract_top_level_kwargs(args_str):
 
 
 def check_python_model_field_mismatch(root, source_dirs, test_dirs):
-    """Check whether model fields referenced in test code match model definitions"""
+    """检查测试代码中引用的模型字段是否与模型定义匹配"""
     issues = []
 
     model_defs = {}
@@ -313,7 +313,7 @@ def check_python_model_field_mismatch(root, source_dirs, test_dirs):
                 except Exception:
                     continue
 
-                # Use parenthesis counter to extract complete constructor call arguments
+                # 使用括号计数器提取完整的构造函数调用参数
                 for cls_name, cls_info in model_defs.items():
                     pattern = rf'{cls_name}\s*\('
                     for match in re.finditer(pattern, content):
@@ -327,13 +327,13 @@ def check_python_model_field_mismatch(root, source_dirs, test_dirs):
                                 depth -= 1
                             end += 1
                         args_str = content[start:end - 1]
-                        # Use character-level parser to extract top-level keyword arguments
+                        # 使用字符级解析器提取顶层关键字参数
                         for kwarg in _extract_top_level_kwargs(args_str):
                             if kwarg not in cls_info['fields']:
                                 issues.append({
                                     'type': 'MODEL_FIELD_MISMATCH',
                                     'file': rel_path,
-                                    'detail': f"'{cls_name}' constructor uses field '{kwarg}' not defined in model ({cls_info['file']}). Defined fields: {sorted(cls_info['fields'])}",
+                                    'detail': f"'{cls_name}' 构造函数使用了模型中未定义的字段 '{kwarg}' ({cls_info['file']})。已定义字段: {sorted(cls_info['fields'])}",
                                     'severity': 'CRITICAL'
                                 })
 
@@ -341,7 +341,7 @@ def check_python_model_field_mismatch(root, source_dirs, test_dirs):
 
 
 def check_python_missing_dependencies(root):
-    """Check whether the imported package is declared in pyproject.toml or requirements.txt"""
+    """检查导入的包是否在 pyproject.toml 或 requirements.txt 中声明"""
     issues = []
     declared = set()
     stdlib = {
@@ -413,14 +413,14 @@ def check_python_missing_dependencies(root):
                     issues.append({
                         'type': 'MISSING_DEPENDENCY',
                         'file': os.path.relpath(filepath, root),
-                        'detail': f"Package '{top}' imported but not declared in requirements.txt or pyproject.toml",
+                        'detail': f"包 '{top}' 已导入但未在 requirements.txt 或 pyproject.toml 中声明",
                         'severity': 'MEDIUM'
                     })
 
     return issues
 
 
-# ─── TypeScript Consistency Checks ───
+# ─── TypeScript 一致性检查 ───
 
 def get_ts_source_dirs(root):
     dirs = []
@@ -451,7 +451,7 @@ def get_ts_test_dirs(root):
 
 
 def check_ts_import_paths(root, source_dirs):
-    """Check whether import paths in a TypeScript file point to existing files"""
+    """检查 TypeScript 文件中的导入路径是否指向已存在的文件"""
     issues = []
     all_dirs = source_dirs[:]
 
@@ -495,7 +495,7 @@ def check_ts_import_paths(root, source_dirs):
                         issues.append({
                             'type': 'IMPORT_PATH_INVALID',
                             'file': rel_path,
-                            'detail': f"import '{import_path}' does not resolve to any file (tried {extensions})",
+                            'detail': f"import '{import_path}' 无法解析到任何文件(已尝试 {extensions})",
                             'severity': 'HIGH'
                         })
 
@@ -503,7 +503,7 @@ def check_ts_import_paths(root, source_dirs):
 
 
 def check_ts_type_consistency(root, source_dirs):
-    """Check consistency between TypeScript interface/type definitions and their usage"""
+    """检查 TypeScript interface/type 定义与其使用之间的一致性"""
     issues = []
 
     type_defs = {}
@@ -520,7 +520,7 @@ def check_ts_type_consistency(root, source_dirs):
                 except Exception:
                     continue
 
-                # Use brace counter to extract interface fields
+                # 使用大括号计数器提取 interface 字段
                 for match in re.finditer(r'interface\s+(\w+)\s*(?:extends\s+\w+\s*)?\{', content):
                     name = match.group(1)
                     brace_start = match.end()
@@ -566,7 +566,7 @@ def check_ts_type_consistency(root, source_dirs):
                     issues.append({
                         'type': 'TYPE_COMPATIBILITY_CHECK',
                         'file': rel_path,
-                        'detail': f"Uses type '{used_type}' — verify this matches the actual prop value being passed",
+                        'detail': f"使用了类型 '{used_type}' — 请验证其与实际传入的 prop 值是否匹配",
                         'severity': 'MEDIUM'
                     })
 
@@ -574,7 +574,7 @@ def check_ts_type_consistency(root, source_dirs):
 
 
 def check_ts_missing_dependencies(root):
-    """Check whether the imported package is declared in package.json"""
+    """检查导入的包是否在 package.json 中声明"""
     issues = []
     declared = set()
 
@@ -624,14 +624,14 @@ def check_ts_missing_dependencies(root):
                     issues.append({
                         'type': 'MISSING_DEPENDENCY',
                         'file': os.path.relpath(filepath, root),
-                        'detail': f"Package '{pkg_name}' imported but not declared in package.json",
+                        'detail': f"包 '{pkg_name}' 已导入但未在 package.json 中声明",
                         'severity': 'MEDIUM'
                     })
 
     return issues
 
 
-# ─── Main ───
+# ─── 主入口 ───
 
 def main():
     root = resolve_project_root()
@@ -661,9 +661,9 @@ def main():
             all_issues.extend(check_ts_type_consistency(root, ts_source_dirs))
             all_issues.extend(check_ts_missing_dependencies(root))
 
-    # Output results
+    # 输出结果
     if not all_issues:
-        print("consistency-check: PASS — 0 issues found")
+        print("consistency-check: PASS — 发现 0 个问题")
         sys.exit(0)
 
     severity_order = {'CRITICAL': 0, 'HIGH': 1, 'MEDIUM': 2, 'LOW': 3}
@@ -675,18 +675,18 @@ def main():
         by_type[issue['type']] += 1
         by_severity[issue['severity']] += 1
 
-    print(f"consistency-check: FAIL — {len(all_issues)} issues found")
+    print(f"consistency-check: FAIL — 发现 {len(all_issues)} 个问题")
     print()
-    print(f"  Languages checked: {', '.join(sorted(languages))}")
-    print(f"  By severity: {dict(by_severity)}")
-    print(f"  By type: {dict(by_type)}")
+    print(f"  已检查的语言: {', '.join(sorted(languages))}")
+    print(f"  按严重级别: {dict(by_severity)}")
+    print(f"  按类型: {dict(by_type)}")
     print()
 
     for issue in all_issues:
         sev = issue.get('severity', 'LOW')
         print(f"  [{sev}] {issue['type']}")
-        print(f"    File: {issue['file']}")
-        print(f"    Detail: {issue['detail']}")
+        print(f"    文件: {issue['file']}")
+        print(f"    详情: {issue['detail']}")
         print()
 
     has_critical_or_high = any(

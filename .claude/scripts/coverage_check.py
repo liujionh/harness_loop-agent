@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Mechanical coverage threshold check for Harness quality gates.
+"""用于 Harness 质量门禁的机械化覆盖率阈值检查。
 
-The test command is responsible for running the test suite. This helper only
-checks whether coverage evidence exists and satisfies the configured threshold.
-It supports common artifacts from Jest/Istanbul, Cobertura/coverage.py, lcov,
-and Go coverprofiles.
+测试命令负责运行测试套件。本辅助工具仅检查是否存在覆盖率证据,
+并确认其满足配置的阈值。支持来自 Jest/Istanbul、Cobertura/coverage.py、
+lcov 以及 Go coverprofile 的常见产物。
 """
 import argparse
 import json
@@ -26,7 +25,7 @@ def _parse_istanbul_summary(path: Path):
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except Exception as exc:
-        return None, f"{path}: cannot parse JSON ({exc})"
+        return None, f"{path}: 无法解析 JSON ({exc})"
 
     total = data.get("total", {})
     values = []
@@ -36,7 +35,7 @@ def _parse_istanbul_summary(path: Path):
             values.append((metric, metric_pct))
 
     if not values:
-        return None, f"{path}: no total coverage metrics"
+        return None, f"{path}: 无总体覆盖率指标"
     return values, None
 
 
@@ -44,7 +43,7 @@ def _parse_cobertura_xml(path: Path):
     try:
         root = ET.parse(path).getroot()
     except Exception as exc:
-        return None, f"{path}: cannot parse XML ({exc})"
+        return None, f"{path}: 无法解析 XML ({exc})"
 
     values = []
     line_rate = _pct(root.attrib.get("line-rate"))
@@ -55,7 +54,7 @@ def _parse_cobertura_xml(path: Path):
         values.append(("branches", branch_rate * 100))
 
     if not values:
-        return None, f"{path}: no line-rate/branch-rate metrics"
+        return None, f"{path}: 无 line-rate/branch-rate 指标"
     return values, None
 
 
@@ -63,7 +62,7 @@ def _parse_lcov(path: Path):
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
     except Exception as exc:
-        return None, f"{path}: cannot read ({exc})"
+        return None, f"{path}: 无法读取 ({exc})"
 
     lines_found = 0
     lines_hit = 0
@@ -74,7 +73,7 @@ def _parse_lcov(path: Path):
             lines_hit += int(line[3:] or "0")
 
     if lines_found <= 0:
-        return None, f"{path}: no LF/LH metrics"
+        return None, f"{path}: 无 LF/LH 指标"
     return [("lines", 100.0 * lines_hit / lines_found)], None
 
 
@@ -82,7 +81,7 @@ def _parse_go_coverprofile(path: Path):
     try:
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     except Exception as exc:
-        return None, f"{path}: cannot read ({exc})"
+        return None, f"{path}: 无法读取 ({exc})"
 
     total_statements = 0
     covered_statements = 0
@@ -103,12 +102,12 @@ def _parse_go_coverprofile(path: Path):
             covered_statements += statements
 
     if total_statements <= 0:
-        return None, f"{path}: no coverprofile blocks"
+        return None, f"{path}: 无 coverprofile 块"
     return [("statements", 100.0 * covered_statements / total_statements)], None
 
 
 def _command_enforces_threshold(command: str, min_coverage: float) -> tuple[bool, str]:
-    """Return True when the test command itself enforces the same threshold."""
+    """当测试命令本身强制了相同阈值时返回 True。"""
     patterns = [
         r"--cov-fail-under(?:=|\s+)(\d+(?:\.\d+)?)",
         r"--coverage-fail-under(?:=|\s+)(\d+(?:\.\d+)?)",
@@ -116,7 +115,7 @@ def _command_enforces_threshold(command: str, min_coverage: float) -> tuple[bool
     for pattern in patterns:
         match = re.search(pattern, command)
         if match and float(match.group(1)) >= min_coverage:
-            return True, f"test command enforces coverage >= {match.group(1)}"
+            return True, f"测试命令强制覆盖率 >= {match.group(1)}"
     return False, ""
 
 
@@ -154,7 +153,7 @@ def check_coverage(project_root: Path, min_coverage: float, test_command: str = 
         low = [(name, value) for name, value in values if value < min_coverage]
         if low:
             detail = ", ".join(f"{name}={value:.1f}%" for name, value in low)
-            failures.append(f"{path}: below {min_coverage:.1f}% ({detail})")
+            failures.append(f"{path}: 低于 {min_coverage:.1f}% ({detail})")
 
     if checked:
         if failures:
@@ -170,13 +169,13 @@ def check_coverage(project_root: Path, min_coverage: float, test_command: str = 
         return True, [reason]
 
     return False, [
-        "no coverage artifact found; expected coverage-summary.json, coverage.xml, "
-        "lcov.info, or coverage.out"
+        "未找到覆盖率产物;预期 coverage-summary.json、coverage.xml、"
+        "lcov.info 或 coverage.out"
     ]
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Check coverage threshold")
+    parser = argparse.ArgumentParser(description="检查覆盖率阈值")
     parser.add_argument("--project-root", default=os.getcwd())
     parser.add_argument("--min", type=float, required=True, dest="min_coverage")
     parser.add_argument("--test-command", default="")

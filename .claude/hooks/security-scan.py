@@ -1,7 +1,7 @@
-"""security-scan.py — Cross-platform Security Pattern Scanner
-Reads security_patterns from harness.json and scans source code and env config entry points using Python re.
-Usage: python .claude/hooks/security-scan.py
-Exit 0 = zero findings, Exit 1 = leakage risk, Exit 2 = configuration error
+"""security-scan.py — 跨平台安全模式扫描器
+从 harness.json 读取 security_patterns, 并使用 Python re 扫描源代码与 env 配置入口。
+用法: python .claude/hooks/security-scan.py
+退出码 0 = 零发现, 退出码 1 = 存在泄露风险, 退出码 2 = 配置错误
 """
 import sys, os, re, json
 
@@ -92,7 +92,7 @@ def scan_files(project_dir, compiled):
     return findings
 
 def get_source_dirs(project_dir):
-    """Collect all possible source directories"""
+    """收集所有可能的源码目录"""
     dirs = []
     for candidate in ['src', 'backend/src', 'web/src']:
         full = os.path.join(project_dir, candidate)

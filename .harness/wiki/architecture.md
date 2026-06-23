@@ -1,92 +1,92 @@
-# Project Architecture Overview
+# 项目架构概览
 
-> Architecture documentation for the Harness Engineering system, for Agents to understand overall project structure.
+> Harness 工程系统的架构文档,供 Agent 理解项目整体结构。
 
-## System Goals
+## 系统目标
 
-Build a multi-Agent coding pipeline system for Claude Code, constraining AI coding Agent behavior through a 6-phase pipeline (analysis→planning→coding→review→verification→delivery) to improve code quality and development efficiency.
+为 Claude Code 构建一个多 Agent 编码流水线系统,通过 6 阶段流水线(分析→规划→编码→评审→验证→交付)约束 AI 编码 Agent 行为,以提升代码质量和开发效率。
 
-## Core Design Principles
+## 核心设计原则
 
-The entire system is built around four principles:
+整个系统围绕四条原则构建:
 
-| Principle | Implementation |
+| 原则 | 实现 |
 |-----------|----------------|
-| Separation of Doing and Judging | Four-element architecture (Rules/Skills/Wiki/Changes) + Owner Agent orchestration + Reviewer physical read-only |
-| Structured State | Three-file model (feature_list.json + progress.txt + git) + Agent role separation |
-| Mechanized Quality Gates | All gates use exit code = 0 as only judgment, zero subjective judgment |
-| Context Window Management | L1/L2/L3 layered loading, fill rate controlled below 40% |
+| 做判分离 | 四要素架构(Rules/Skills/Wiki/Changes)+ 应用所有者 Agent 编排 + 评审器物理只读 |
+| 结构化状态 | 三文件模型(feature_list.json + progress.txt + git)+ Agent 角色分离 |
+| 机械化质量门禁 | 所有门禁以退出码 = 0 作为唯一判定,零主观判断 |
+| 上下文窗口管理 | L1/L2/L3 分层加载,填充率控制在 40% 以下 |
 
-## Core Architecture
+## 核心架构
 
-### Four-Element Support
-
-```
-Rules (Rule System)     — Tell Agents "what the standard is"
-  ├── pipeline-gates.md    Pipeline gates
-  ├── coding-invariants.md Coding hard constraints
-  ├── context-budget.md    Context budget
-  ├── error-handling.md    Unified error handling
-  └── security-hardening.md Security hardening
-
-Skills (Skill System)    — Tell Agents "how to do it"
-  ├── harness-session/     Session management SOP
-  ├── harness-coding/      Coding SOP (including 12-step protocol + change-driven testing)
-  ├── harness-review/      Review SOP
-  ├── harness-verification/ Verification SOP
-  ├── harness-context/     Context loading SOP
-  └── harness-debugging/   Debugging SOP
-
-Wiki (Knowledge Base)     — Tell Agents "what the system is like"
-  ├── architecture.md      This file
-  ├── data-model.md        Data model
-  ├── conventions.md       Team conventions
-  └── system-topology.md   System topology
-
-Changes (Change Management) — Record Agents "what was done"
-  ├── change-log.jsonl     Audit log
-  ├── {type}-{name}-{YYYYMMDD}/  Change directory per requirement
-  └── sessions/            Session history files
-```
-
-### Agent Roles
+### 四要素支撑
 
 ```
-harness-owner (orchestration hub)
-  ├── Dispatch harness-initializer (requirements analysis)
-  ├── Dispatch harness-coder (coding implementation)
-  ├── Dispatch harness-reviewer (code review, read-only)
-  ├── Dispatch harness-verifier (quality verification)
-  └── Dispatch harness-gatekeeper (phase entry evaluation G1-G5, read-only)
+Rules(规则系统)     — 告诉 Agent "标准是什么"
+  ├── pipeline-gates.md    流水线门禁
+  ├── coding-invariants.md 编码硬约束
+  ├── context-budget.md    上下文预算
+  ├── error-handling.md    统一错误处理
+  └── security-hardening.md 安全加固
 
-harness-autopilot (autonomous mode, serializes all above Agents + Gatekeeper G1-G5)
+Skills(技能系统)    — 告诉 Agent "怎么做"
+  ├── harness-session/     会话管理 SOP
+  ├── harness-coding/      编码 SOP(含 12 步协议 + 变更驱动测试)
+  ├── harness-review/      评审 SOP
+  ├── harness-verification/ 验证 SOP
+  ├── harness-context/     上下文加载 SOP
+  └── harness-debugging/   调试 SOP
+
+Wiki(知识库)        — 告诉 Agent "系统长什么样"
+  ├── architecture.md      本文件
+  ├── data-model.md        数据模型
+  ├── conventions.md       团队约定
+  └── system-topology.md   系统拓扑
+
+Changes(变更管理)— 记录 Agent "做了什么"
+  ├── change-log.jsonl     审计日志
+  ├── {type}-{name}-{YYYYMMDD}/  每个需求一个变更目录
+  └── sessions/            会话历史文件
 ```
 
-### 6-Phase Pipeline
+### Agent 角色
 
 ```
-Phase 1: Requirements Analysis     →  Phase 2: Auto Planning     →  Phase 3: Coding Implementation(TDD)
-(Initializer)                       (Coder built-in)               (Coder, 12-step protocol)
+harness-owner(编排中枢)
+  ├── 分派 harness-initializer(需求分析)
+  ├── 分派 harness-coder(编码实现)
+  ├── 分派 harness-reviewer(代码评审,只读)
+  ├── 分派 harness-verifier(质量验证)
+  └── 分派 harness-gatekeeper(阶段入口评估 G1-G5,只读)
+
+harness-autopilot(自主模式,串行调用以上全部 Agent + 守门器 G1-G5)
+```
+
+### 6 阶段流水线
+
+```
+Phase 1: 需求分析     →  Phase 2: 自动规划     →  Phase 3: 编码实现(TDD)
+(初始化器)              (编码器内置)              (编码器,12 步协议)
                                                                       ↓
-Phase 6: Delivery Confirmation  ←   Phase 5: Verification Pass  ← Phase 4: Review Check
-(Owner)                              (Verifier)                     (Reviewer, read-only)
+Phase 6: 交付确认  ←   Phase 5: 验证通过  ← Phase 4: 评审检查
+(应用所有者)              (验证器)                  (评审器,只读)
 ```
 
-Each phase boundary has Gatekeeper entry evaluation (G1-G5).
+每个阶段边界都有守门器入口评估(G1-G5)。
 
-### State Management
+### 状态管理
 
-Three-file model:
-- `feature_list.json` — JSON format task tracker (models won't arbitrarily modify structure)
-- `progress.txt` — Plain text progress notes (append-only)
-- Git history — Persistent change record
+三文件模型:
+- `feature_list.json` — JSON 格式任务跟踪器(模型不会随意修改结构)
+- `progress.txt` — 纯文本进度笔记(只追加)
+- Git 历史 — 持久化变更记录
 
-## Technical Decisions
+## 技术决策
 
-| Decision | Choice | Reason |
+| 决策 | 选择 | 原因 |
 |----------|--------|--------|
-| Config format | JSON | Models won't arbitrarily modify JSON structure |
-| Progress format | Plain text | Flexible append, Agents can naturally read/write |
-| Review independence | Read-only Agent | Separate doing and judging, prevent self-review from letting issues pass |
-| Gate method | exit code | Non-mechanizable = invalid constraint, will gradually drift |
-| Context loading | Layered L1/L2/L3 | Control fill rate below 40% |
+| 配置格式 | JSON | 模型不会随意修改 JSON 结构 |
+| 进度格式 | 纯文本 | 灵活追加,Agent 可自然读写 |
+| 评审独立性 | 只读 Agent | 做判分离,防止自审放过问题 |
+| 门禁判定方式 | 退出码 | 不可机械化 = 无效约束,会逐渐偏离 |
+| 上下文加载 | 分层 L1/L2/L3 | 控制填充率在 40% 以下 |

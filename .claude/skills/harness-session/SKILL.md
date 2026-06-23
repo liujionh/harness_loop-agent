@@ -1,79 +1,79 @@
 ---
 name: harness-session
-description: Harness session management skill — Defines startup sequence, state read/write protocol, and session end procedures
+description: Harness 会话管理技能 — 定义启动序列、状态读写协议与会话结束流程
 origin: harness
 ---
 
-# Session Management Skill
+# 会话管理技能
 
-## Applicable Scenarios
-- At start of each Harness Agent session
-- When state needs to persist across sessions
-- When session ends and context needs saving
+## 适用场景
+- 每个 Harness Agent 会话启动时
+- 状态需要跨会话持久化时
+- 会话结束需要保存上下文时
 
-## Startup Sequence (must execute each session)
+## 启动序列(每个会话必须执行)
 
 ```
-1. pwd — Confirm working directory
-2. git log --oneline -10 — Understand recent changes
-3. Read .harness/progress.txt — Understand last progress
-4. Read .harness/feature_list.json — Understand task status
-5. Read .harness/config/harness.json — Understand configuration
-6. **Memory feed**: Read last 5 records from .harness/failure-log.jsonl (skip if file doesn't exist), extract failure lessons relevant to current task
-7. **State consistency verification**: Compare commit SHA from last progress.txt record with git log -1 --format=%H
-   - Consistent: Continue normally
-   - Inconsistent: Last session didn't end normally, prompt user to confirm restore point
-8. Check .harness/.dirty-marker.json — If exists, last session wasn't saved
-   - Prompt user: Last session has unsaved changes, suggest running /harness-resume --latest
-9. Clear .harness/.session-changes.txt — Start new file change tracking
+1. pwd — 确认工作目录
+2. git log --oneline -10 — 了解近期改动
+3. 读取 .harness/progress.txt — 了解上次进度
+4. 读取 .harness/feature_list.json — 了解任务状态
+5. 读取 .harness/config/harness.json — 了解配置
+6. **记忆注入**:读取 .harness/failure-log.jsonl 的最近 5 条记录(文件不存在则跳过),提取与当前任务相关的失败教训
+7. **状态一致性校验**:将上一次 progress.txt 记录中的 commit SHA 与 git log -1 --format=%H 对比
+   - 一致:正常继续
+   - 不一致:上次会话未正常结束,提示用户确认还原点
+8. 检查 .harness/.dirty-marker.json — 若存在,说明上次会话未保存
+   - 提示用户:上次会话有未保存改动,建议运行 /harness-resume --latest
+9. 清空 .harness/.session-changes.txt — 开启新的文件变更追踪
 ```
 
-## State Read/Write Protocol
+## 状态读写协议
 
 ### feature_list.json
-- **Creator**: harness-initializer
-- **Modification rules**:
-  - harness-coder: Can only modify `passes` (boolean) and `notes` (string)
-  - harness-autopilot: Can modify `notes` (append review conclusions like `review: APPROVED v1`)
-  - harness-reviewer: Cannot modify (read-only)
-  - harness-verifier: Cannot modify (read-only)
-  - harness-owner: Cannot modify (read-only)
-- **Forbidden operations**: Delete features, add features, modify id/feature/test_steps/depends_on/priority
+- **创建者**:harness-initializer
+- **修改规则**:
+  - harness-coder:只能修改 `passes`(布尔)和 `notes`(字符串)
+  - harness-autopilot:可修改 `notes`(追加评审结论,如 `review: APPROVED v1`)
+  - harness-reviewer:不可修改(只读)
+  - harness-verifier:不可修改(只读)
+  - harness-owner:不可修改(只读)
+- **禁止操作**:删除功能、新增功能、修改 id/feature/test_steps/depends_on/priority
 
 ### progress.txt
-- **Format**: Append-only, one section per session
-- **Template**:
+- **格式**:只追加,每个会话一个段落
+- **模板**:
   ```
-  === Session {date} #{number} ({Agent role}) ===
-  Target: {target feature or task}
-  - What worked: {what was effective}
-  - What didn't: {what failed}
-  - Files changed: {file list}
-  - Next: {next step suggestion}
+  === Session {date} #{number} ({Agent 角色}) ===
+  Target: {目标功能或任务}
+  - What worked: {哪些有效}
+  - What didn't: {哪些无效}
+  - Files changed: {文件清单}
+  - Next: {下一步建议}
   ```
-- **Size control**: Archive old content to session files to maintain information freshness
+- **大小控制**:将陈旧内容归档到会话文件,以保持信息新鲜
 
 ### change-log.jsonl
-- **Format**: One JSON record per line, append-only
-- **Standard fields** (based on `.harness/wiki/data-model.md`):
+- **格式**:每行一条 JSON 记录,只追加
+- **标准字段**(基于 `.harness/wiki/data-model.md`):
   ```json
   {
-    "ts": "ISO 8601 timestamp",
-    "change": "Change name (e.g., feat-user-auth)",
-    "feature": "Feature ID (e.g., F001)",
-    "stage": "Current phase (analyze/code/review/verify/deliver)",
-    "action": "Action (implement/fix/review/save)",
-    "files": ["changed file list"],
-    "tests": "Test results (e.g., 5/5)",
-    "coverage": "Coverage (e.g., 92%)",
-    "review": "Review conclusion (APPROVED/NEEDS_CHANGES)",
-    "commit": "Git commit hash"
+    "ts": "ISO 8601 时间戳",
+    "change": "变更名称(如 feat-user-auth)",
+    "feature": "功能 ID(如 F001)",
+    "stage": "当前阶段(analyze/code/review/verify/deliver)",
+    "action": "动作(implement/fix/review/save)",
+    "files": ["变更文件清单"],
+    "tests": "测试结果(如 5/5)",
+    "coverage": "覆盖率(如 92%)",
+    "review": "评审结论(APPROVED/NEEDS_CHANGES)",
+    "commit": "Git commit 哈希"
   }
   ```
-- **Required fields**: ts, change, feature, stage, action
-- **Optional fields**: files, tests, coverage, review, commit
+- **必填字段**:ts, change, feature, stage, action
+- **可选字段**:files, tests, coverage, review, commit
 
-## Git Commit Format
+## Git 提交格式
 
 ```
 <type>(<scope>): <description>
@@ -82,56 +82,56 @@ Harness-Feature-ID: F{ID}
 ```
 
 - type: feat / fix / refactor / test / docs / chore
-- Must include `Harness-Feature-ID` trailer
-- Can add Constraint/Rejected/Directive trailer for important decisions
+- 必须包含 `Harness-Feature-ID` trailer
+- 对重要决策可添加 Constraint/Rejected/Directive trailer
 
-## Session End Procedure
+## 会话结束流程
 
 ```
-1. Update progress.txt (append current session record)
-2. If code changes → git commit (with trailer)
-3. Write session file to .harness/sessions/
-4. Append change-log.jsonl (if changes exist)
-   - Use script: `echo '<json-line>' | python .claude/hooks/append-changelog.py --stdin`
-5. Update summary.md (if needed)
-6. Clean up temporary files:
-   - Delete .harness/.dirty-marker.json
-   - Delete .harness/.session-changes.txt
+1. 更新 progress.txt(追加本次会话记录)
+2. 若有代码改动 → git commit(带 trailer)
+3. 将会话文件写入 .harness/sessions/
+4. 追加 change-log.jsonl(若有改动)
+   - 使用脚本:`echo '<json-line>' | python .claude/hooks/append-changelog.py --stdin`
+5. 更新 summary.md(如有需要)
+6. 清理临时文件:
+   - 删除 .harness/.dirty-marker.json
+   - 删除 .harness/.session-changes.txt
 ```
 
-## Hooks Integration
+## 钩子集成
 
-Project has configured the following automatic hooks (see `.claude/settings.json`):
+项目已配置以下自动钩子(见 `.claude/settings.json`):
 
-| Hook Event | Trigger Condition | Script | Function |
-|------------|-------------------|--------|----------|
-| Stop | When session ends | `.claude/hooks/on-stop.py` | Detect unsaved changes, write dirty marker, prompt save |
-| PostToolUse | After Write/Edit | `.claude/hooks/on-file-change.py` | Automatically track files modified in this session |
-| PreToolUse | Before Write/Edit | `.claude/hooks/validate-feature-write.py` | Guard feature_list.json write compliance |
+| 钩子事件 | 触发条件 | 脚本 | 功能 |
+|---------|---------|------|------|
+| Stop | 会话结束时 | `.claude/hooks/on-stop.py` | 检测未保存改动,写入脏标记,提示保存 |
+| PostToolUse | Write/Edit 之后 | `.claude/hooks/on-file-change.py` | 自动追踪本会话修改的文件 |
+| PreToolUse | Write/Edit 之前 | `.claude/hooks/validate-feature-write.py` | 守护 feature_list.json 写入合规性 |
 
-**File change tracking**:
-- Files modified in this session are automatically recorded in `.harness/.session-changes.txt` (paths with `.harness/` prefix)
-- Format: `ISO8601 timestamp|file path`, each file recorded only once
-- `/harness-save` reads this file to generate session summary
-- Internal `.harness/` file changes not tracked (avoid loops)
+**文件变更追踪**:
+- 本会话修改的文件会自动记录到 `.harness/.session-changes.txt`(路径带 `.harness/` 前缀)
+- 格式:`ISO8601 时间戳|文件路径`,每个文件只记录一次
+- `/harness-save` 读取此文件以生成会话摘要
+- `.harness/` 内部文件变更不追踪(避免循环)
 
-**Dirty marker mechanism**:
-- When session ends abnormally, `on-stop.py` creates `.harness/.dirty-marker.json`
-- Next session startup sequence detects this file, prompts user to restore
+**脏标记机制**:
+- 当会话异常结束时,`on-stop.py` 会创建 `.harness/.dirty-marker.json`
+- 下次会话启动序列检测到此文件,提示用户还原
 
-## Session File Format
+## 会话文件格式
 
 ```markdown
-# Session Record — {date} {Agent role}
+# Session Record — {date} {Agent 角色}
 
 ## Goal
-{Goal feature or task for this session}
+{本次会话的目标功能或任务}
 
 ## Successes
-- {List specifically}
+- {具体列举}
 
 ## Failures
-- {List specifically}
+- {具体列举}
 
 ## Current File Status
 | File | Status | Description |
@@ -140,11 +140,11 @@ Project has configured the following automatic hooks (see `.claude/settings.json
 | tests/a.test.ts | Modified | ... |
 
 ## Decisions Recorded
-- {Record important decisions and reasons}
+- {记录重要决策及理由}
 
 ## Blockers
-- {List unresolved issues}
+- {列举未解决的问题}
 
 ## Next Steps
-- {Clear next action}
+- {明确的下一步动作}
 ```

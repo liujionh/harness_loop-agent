@@ -1,42 +1,42 @@
 ---
-description: Given a project description, I automatically complete the entire project from requirements to delivery without human intervention
+description: 给定项目描述,我自动完成从需求到交付的整个项目,无需人工介入
 ---
 
 # /harness-autopilot
 
-Provide a project description, and I will automatically complete the entire process from requirements analysis to coding and delivery. No manual confirmation required.
+提供一个项目描述,我将自动完成从需求分析到编码、交付的完整流程。无需人工确认。
 
-## Usage
+## 用法
 
 ```
-/harness-autopilot A user management system with JWT authentication, including registration, login, profile, and role permissions
+/harness-autopilot 一个带 JWT 认证的用户管理系统,包括注册、登录、个人资料和角色权限
 ```
 
-## Parameters
+## 参数
 
-- `$ARGUMENTS` — Project description (be as specific as possible, including feature list, tech stack, special requirements)
+- `$ARGUMENTS` —— 项目描述(尽可能具体,包含功能列表、技术栈、特殊要求)
 
-## Execution Steps (Fully Automated, No Pauses)
+## 执行步骤(全自动,无暂停)
 
-1. **Initialization** — Call harness-initializer to break down into features, generate feature_list.json
-2. **Output Summary** — Display feature list, continue immediately
-3. **Code Each Feature** — For each feature, execute:
-   - Call harness-coder (TDD coding)
-   - Call harness-reviewer (three-phase review)
-   - Call harness-verifier (8-phase quality gates, including consistency check)
-4. **Global Verification** — After all features complete, run full build/lint/test
-5. **Delivery Report** — Output complete delivery report, automatically complete
+1. **初始化** —— 调用 harness-initializer 分解为功能,生成 feature_list.json
+2. **输出摘要** —— 展示功能列表,立即继续
+3. **逐个编码功能** —— 对每个功能,执行:
+   - 调用 harness-coder(TDD 编码)
+   - 调用 harness-reviewer(三阶段评审)
+   - 调用 harness-verifier(8 阶段质量门禁,含一致性检查)
+4. **全局验证** —— 所有功能完成后,运行完整 build/lint/test
+5. **交付报告** —— 输出完整交付报告,自动完成
 
-## What You Need to Do
+## 你需要做的
 
-- Provide project description, then wait for completion
-- No confirmation needed during the process
+- 提供项目描述,然后等待完成
+- 过程中无需确认
 
-## Safety Mechanisms
+## 安全机制
 
-- Retry limit per feature read from harness.json (separate limits for coding/review/verification)
-- Consecutive failure limit read from harness.json, auto-stop when reached
-- All quality gates mechanically verified (exit code = 0)
-- Every commit creates a git commit, can rollback anytime
+- 每个功能的重试上限从 harness.json 读取(编码/评审/验证分别有独立上限)
+- 连续失败上限从 harness.json 读取,达到后自动停止
+- 所有质量门禁均机械化验证(exit code = 0)
+- 每次提交都创建一个 git commit,可随时回滚
 
 ## $ARGUMENTS

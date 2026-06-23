@@ -30,6 +30,13 @@ web/.next/
 .harness/failure-log.jsonl
 .harness/trajectories/*.jsonl
 
+# Daily Triage Loop runtime artifacts (high-frequency state files)
+STATE.md
+daily-triage-log.md
+
+# Session continuity note (Claude updates every session)
+CONTINUE.md
+
 # Logs
 *.log
 

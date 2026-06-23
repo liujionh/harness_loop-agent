@@ -1,12 +1,12 @@
 {
   "name": "todo-benchmark",
-  "description": "TypeScript/Express/Next TODO full-stack application — 8 features, covering CRUD + authentication + frontend",
+  "description": "TypeScript/Express/Next TODO 全栈应用 — 8 个功能,涵盖 CRUD + 认证 + 前端",
   "type": "fullstack",
   "language": "typescript",
   "input": {
-    "project_description": "Authenticated TODO app with Express backend and Next.js frontend. JWT auth, CRUD API, responsive UI.",
+    "project_description": "带认证的 TODO 应用,采用 Express 后端与 Next.js 前端。包含 JWT 认证、CRUD API、响应式 UI。",
     "expected_features": 8,
-    "expected_feature_pattern": ["Project Initialization", "Database", "Authentication", "TODO API", "Frontend"]
+    "expected_feature_pattern": ["项目初始化", "数据库", "认证", "TODO API", "前端"]
   },
   "reference_branch": "project/todo-benchmark",
   "verification": {

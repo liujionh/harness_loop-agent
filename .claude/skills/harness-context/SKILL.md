@@ -1,115 +1,115 @@
 ---
 name: harness-context
-description: Context loading skill — Defines layered context loading rules for the Harness system
+description: 上下文加载技能 — 定义 Harness 系统的分层上下文加载规则
 origin: harness
 ---
 
-# Context Loading Skill (harness-context)
+# 上下文加载技能(harness-context)
 
-> This skill defines the layered context loading rules for the Harness system, ensuring optimal context window utilization.
+> 本技能定义 Harness 系统的分层上下文加载规则,确保上下文窗口的最优利用。
 
-## Applicable Scenarios
+## 适用场景
 
-All Agents must load context according to this skill's rules when executing tasks.
+所有 Agent 在执行任务时,必须按本技能规则加载上下文。
 
-## Three-Layer Context System
+## 三层上下文体系
 
-### L1 — Session Resident Layer
+### L1 — 会话常驻层
 
-- **Load Timing**: Automatically loaded at session start (via CLAUDE.md)
-- **Content**:
-  - Project name, tech stack
-  - Harness index table (Agent/Command/State/Rules paths)
-  - 6-phase pipeline overview
-  - Feature statistics (N total, M passing)
-- **Principle**: Only include information that never or rarely changes; no need to compress to save tokens
-- **Files**: `CLAUDE.md` + `.harness/context/L1-core.md`
+- **加载时机**:会话启动时自动加载(经 CLAUDE.md)
+- **内容**:
+  - 项目名称、技术栈
+  - Harness 索引表(Agent/命令/状态/规则路径)
+  - 6 阶段流水线概览
+  - 功能统计(共 N 个,M 个通过)
+- **原则**:只包含从不或很少变化的信息;无需为节省 token 而压缩
+- **文件**:`CLAUDE.md` + `.harness/context/L1-core.md`
 
-### L2 — Phase Trigger Layer
+### L2 — 阶段触发层
 
-- **Load Timing**: Actively read when entering specific pipeline phase
-- **Token Budget**: Unlimited (content detail priority)
-- **Files**:
-  | File | Load Timing | Content |
-  |------|-------------|---------|
-  | `L2-analyze.md` | Phase 1 Requirements Analysis | Requirements decomposition guide, feature granularity reference |
-  | `L2-coding.md` | Phase 2+3 Coding | Coding standards, layered constraints, error handling patterns |
-  | `L2-review.md` | Phase 4 Review | Review checklist, severity definitions, anti-patterns |
-- **Principle**: Only load knowledge needed for current phase, discard after use
-- **Agent Responsibility**: Agent reads when entering phase, does not retain when exiting phase
+- **加载时机**:进入特定流水线阶段时主动读取
+- **Token 预算**:不限(以内容详细度优先)
+- **文件**:
+  | 文件 | 加载时机 | 内容 |
+  |------|---------|------|
+  | `L2-analyze.md` | 阶段 1 需求分析 | 需求分解指南、功能粒度参考 |
+  | `L2-coding.md` | 阶段 2+3 编码 | 编码规范、分层约束、错误处理模式 |
+  | `L2-review.md` | 阶段 4 评审 | 评审清单、严重级别定义、反模式 |
+- **原则**:只加载当前阶段所需知识,用后丢弃
+- **Agent 职责**:Agent 进入阶段时读取,退出阶段时不保留
 
-### L3 — Deep Context
+### L3 — 深度上下文
 
-- **Load Timing**: Only read when Agent determines necessary
-- **Token Budget**: Unlimited (content detail priority)
-- **Trigger Conditions** (load if any met):
-  - Feature involves >5 files
-  - Need to understand new system or complex architecture
-  - L2 knowledge insufficient to solve problem
-  - Involves performance-critical paths
-  - Involves unfamiliar external APIs or third-party libraries
-  - Involves cross-module integration
-- **Files**:
-  | File | Purpose |
-  |------|---------|
-  | `L3-deep/api-reference.md` | Complete API design reference |
-  | `L3-deep/testing-patterns.md` | Testing strategies, fixture patterns |
-- **Principle**: Load only when necessary, prioritize understanding code itself
+- **加载时机**:仅在 Agent 判断有必要时读取
+- **Token 预算**:不限(以内容详细度优先)
+- **触发条件**(满足任一即加载):
+  - 功能涉及 >5 个文件
+  - 需要理解新系统或复杂架构
+  - L2 知识不足以解决问题
+  - 涉及性能关键路径
+  - 涉及不熟悉的外部 API 或第三方库
+  - 涉及跨模块集成
+- **文件**:
+  | 文件 | 用途 |
+  |------|------|
+  | `L3-deep/api-reference.md` | 完整 API 设计参考 |
+  | `L3-deep/testing-patterns.md` | 测试策略、fixture 模式 |
+- **原则**:按需加载,优先理解代码本身
 
-## Loading Protocol
+## 加载协议
 
-### When Entering Phase
-
-```
-1. Confirm current phase
-2. Load corresponding L2 file
-3. Evaluate if L3 needed:
-   - Feature involves >5 files → Load
-   - Encountering unfamiliar system → Load
-   - Otherwise → Don't load
-4. Read target feature details from feature_list.json
-5. Begin execution
-```
-
-### Within Phase
+### 进入阶段时
 
 ```
-- Prioritize reading interface/type definitions from code files themselves
-- Read implementation details on demand
-- If L2 context insufficient, load L3 on demand
-- If feature involves >5 files, use Agent tool to delegate explore sub-agent for code search
-  - Sub-agent prompt example: "Search all files related to {feature description}, return: 1) Related file list and each file's responsibility 2) Key interface/type definitions 3) Existing patterns and conventions. As detailed as possible."
-  - Don't read these files one by one in main context (quality principle, prevents main context dilution of key information)
+1. 确认当前阶段
+2. 加载对应 L2 文件
+3. 评估是否需要 L3:
+   - 功能涉及 >5 个文件 → 加载
+   - 遇到不熟悉的系统 → 加载
+   - 否则 → 不加载
+4. 从 feature_list.json 读取目标功能详情
+5. 开始执行
 ```
 
-### When Exiting Phase
+### 阶段进行中
 
 ```
-- No need to actively clean up context
-- But phase boundaries can consider system compression (pipeline config compact_at_phase_boundary)
-- Write important findings to progress.txt for subsequent Agent use
+- 优先从代码文件本身读取接口/类型定义
+- 按需读取实现细节
+- 若 L2 上下文不足,按需加载 L3
+- 若功能涉及 >5 个文件,使用 Agent 工具委托 explore 子 Agent 进行代码搜索
+  - 子 Agent 提示词示例:"搜索所有与 {功能描述} 相关的文件,返回:1)相关文件清单及各文件职责 2)关键接口/类型定义 3)现有模式与约定。尽可能详尽。"
+  - 不要在主上下文中逐一读取这些文件(质量原则,防止主上下文稀释关键信息)
 ```
 
-## Context Discipline (Iron Rules)
+### 退出阶段时
 
-1. **Don't read all files at once** — Load on demand (quality principle, not cost-saving)
-2. **Archive old progress.txt content to session files** — Maintain information freshness
-3. **feature_list.json only read target feature** — Reduce interference, improve focus
-4. **Code files prioritize reading interface/type definitions** — Read implementation details on demand
-5. **Phase boundaries can compress** — When entering review from coding, can discard coding phase temporary exploration results
+```
+- 无需主动清理上下文
+- 但阶段边界可考虑系统压缩(流水线配置 compact_at_phase_boundary)
+- 将重要发现写入 progress.txt 供后续 Agent 使用
+```
 
-## Context Window Health
+## 上下文纪律(铁律)
 
-Output quality declines when fill rate exceeds 40%. Token consumption is not a constraint — better to spend more tokens than ensure context incomplete.
+1. **不要一次读取所有文件** — 按需加载(这是质量原则,非节省成本)
+2. **将陈旧的 progress.txt 内容归档到会话文件** — 保持信息新鲜
+3. **feature_list.json 只读目标功能** — 减少干扰,提升专注度
+4. **代码文件优先读接口/类型定义** — 按需读取实现细节
+5. **阶段边界可压缩** — 从编码进入评审时,可丢弃编码阶段的临时探索结果
 
-| Fill Rate | Status | Action |
-|-----------|--------|--------|
-| < 30% | Healthy | Normal operation |
-| 30-40% | Attention | Control new information loading |
-| 40-60% | Warning | Consider compression or archival |
-| > 60% | Danger | Must compress, output quality already degraded |
+## 上下文窗口健康度
 
-**Compression strategies**:
-- Remove processed information from context (rely on progress.txt to record key conclusions)
-- Automatic compression at phase boundaries
-- Keep only summaries for long files
+当填充率超过 40% 时,输出质量下降。Token 消耗不是约束——宁可多花 token,也要保证上下文完整。
+
+| 填充率 | 状态 | 处理动作 |
+|--------|------|---------|
+| < 30% | 健康 | 正常运行 |
+| 30-40% | 注意 | 控制新信息加载 |
+| 40-60% | 警告 | 考虑压缩或归档 |
+| > 60% | 危险 | 必须压缩,输出质量已下降 |
+
+**压缩策略**:
+- 从上下文中移除已处理的信息(依赖 progress.txt 记录关键结论)
+- 在阶段边界自动压缩
+- 对长文件只保留摘要

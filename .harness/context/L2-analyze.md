@@ -1,79 +1,79 @@
-# L2 Requirements Analysis Phase Context
+# L2 需求分析阶段上下文
 
-> Phase 1 specific: Load this file when entering requirements analysis.
+> Phase 1 专用:进入需求分析时加载本文件。
 
-## Requirements Decomposition Guide
+## 需求分解指南
 
-### Feature Granularity Standards
+### Feature 粒度标准
 
-Each feature should satisfy:
-- **Independently verifiable**: Can be verified by running tests alone
-- **2-5 test_steps**: Too many → split, too few → merge
-- **Single responsibility**: One feature does one thing
-- **Clear boundaries**: No vague overlap with other features
+每个 feature 应满足:
+- **可独立验证**:仅靠运行测试即可验证
+- **2-5 个 test_steps**:过多 → 拆分,过少 → 合并
+- **单一职责**:一个 feature 只做一件事
+- **边界清晰**:与其他 feature 无模糊重叠
 
-### Granularity Reference Examples
+### 粒度参考示例
 
-| Too Coarse (Need Split) | Just Right | Too Fine (Need Merge) |
+| 过粗(需拆分) | 合适 | 过细(需合并) |
 |------------------------|-----------|----------------------|
-| User management functionality | User registration endpoint | Create users table |
-| CRUD endpoints | Get single user endpoint | Add email field |
-| Authentication system | JWT token generation | Password hash function |
+| 用户管理功能 | 用户注册端点 | 创建 users 表 |
+| CRUD 端点 | 获取单个用户端点 | 添加 email 字段 |
+| 认证系统 | JWT token 生成 | 密码哈希函数 |
 
-### test_steps Writing Standards
+### test_steps 编写标准
 
-Each test_step must:
-1. Describe specific input and expected output
-2. Be mechanically verifiable (has clear expected result)
-3. Cover normal path and at least one exception path
+每个 test_step 必须:
+1. 描述具体输入和预期输出
+2. 可机械化验证(有明确的预期结果)
+3. 覆盖正常路径和至少一条异常路径
 
-**Good test_step**:
+**好的 test_step**:
 ```
 "POST /api/users valid data (name+email+password) returns 201 and user ID"
 "POST /api/users missing email field returns 400 and error message"
 ```
 
-**Bad test_step**:
+**差的 test_step**:
 ```
-"Registration function works normally" — Too vague, cannot be mechanically verified
-"API returns correct" — What does "correct" mean?
+"Registration function works normally" — 太模糊,无法机械化验证
+"API returns correct" — "correct" 是什么意思?
 ```
 
-### Dependency Analysis
+### 依赖分析
 
-- `depends_on` only contains hard dependencies (must complete first)
-- Soft dependencies (optional enhancements) not written in depends_on
-- Avoid circular dependencies
-- Try to keep dependency graph linear (F001→F002→F003)
+- `depends_on` 只包含硬依赖(必须先完成)
+- 软依赖(可选增强)不写入 depends_on
+- 避免循环依赖
+- 尽量保持依赖图线性(F001→F002→F003)
 
-### Requirements Specification Template (spec.md)
+### 需求规格模板(spec.md)
 
 ```markdown
-# Requirements Specification
+# 需求规格说明
 
-## Feature Description
-One paragraph describing what needs to be implemented.
+## Feature 描述
+用一段话描述需要实现的内容。
 
-## Acceptance Criteria
-- [ ] Criterion 1
-- [ ] Criterion 2
+## 验收标准
+- [ ] 标准 1
+- [ ] 标准 2
 
-## Impact Scope
-- Modules involved: xxx
-- Files involved: xxx
+## 影响范围
+- 涉及模块:xxx
+- 涉及文件:xxx
 
-## Hard Constraints
-- [Quote relevant constraints from coding-invariants.md]
+## 硬约束
+- [引用 coding-invariants.md 中相关约束]
 
-## Open Decisions (Allow Agent Freedom)
-- [List parts that can be handled flexibly]
+## 开放决策(允许 Agent 自由发挥)
+- [列出可灵活处理的部分]
 ```
 
-### Self-Review Checklist
+### 自检清单
 
-After requirements analysis complete, Initializer self-check:
-1. Are each feature's test_steps truly verifiable?
-2. Are dependencies reasonable (no cycles, no omissions)?
-3. Any missing edge cases?
-4. Are spec.md acceptance criteria clear and unambiguous?
-5. Are hard constraints explicitly listed?
+需求分析完成后,初始化器自检:
+1. 每个 feature 的 test_steps 是否真正可验证?
+2. 依赖是否合理(无环、无遗漏)?
+3. 是否有遗漏的边界情况?
+4. spec.md 验收标准是否清晰无歧义?
+5. 硬约束是否已明确列出?

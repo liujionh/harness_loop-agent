@@ -1,13 +1,13 @@
-# L3 Deep Context: Testing Strategy and Patterns
+# L3 深度上下文:测试策略与模式
 
-> Load on demand: Read when feature involves complex test scenarios or >5 files.
+> 按需加载:当 feature 涉及复杂测试场景或 >5 个文件时读取。
 
-## Test Layering
+## 测试分层
 
-- Unit tests 70% / Integration tests 20% / E2E tests 10%
-- Coverage threshold: branches/functions/lines/statements all ≥ 80%
+- 单元测试 70% / 集成测试 20% / E2E 测试 10%
+- 覆盖率阈值:branches/functions/lines/statements 均 ≥ 80%
 
-## Jest Configuration
+## Jest 配置
 
 ```typescript
 // jest.config.ts
@@ -21,16 +21,16 @@ export default {
 };
 ```
 
-## Test Organization
+## 测试组织
 
 ```
 tests/
-├── unit/          # Unit tests (services/utils)
-├── integration/   # Integration tests (routes/API)
+├── unit/          # 单元测试(services/utils)
+├── integration/   # 集成测试(routes/API)
 └── helpers/       # fixtures.ts + builders.ts + mocks.ts
 ```
 
-## Naming Conventions
+## 命名约定
 
 ```typescript
 describe('UserService', () => {
@@ -41,7 +41,7 @@ describe('UserService', () => {
 });
 ```
 
-## Builder Pattern
+## Builder 模式
 
 ```typescript
 function createUserBuilder(overrides?: Partial<User>): User {
@@ -49,12 +49,12 @@ function createUserBuilder(overrides?: Partial<User>): User {
 }
 ```
 
-## Mock Principles
+## Mock 原则
 
-- Only mock external boundaries (databases, HTTP), don't mock object under test
+- 只 mock 外部边界(数据库、HTTP),不要 mock 被测对象
 - `afterEach(() => jest.clearAllMocks());`
 
-## Exception Path Template
+## 异常路径模板
 
 ```typescript
 it('should handle database connection failure', async () => {
@@ -63,7 +63,7 @@ it('should handle database connection failure', async () => {
 });
 ```
 
-## Integration Test Template
+## 集成测试模板
 
 ```typescript
 const response = await request(app).post('/api/v1/users').send(validUserInput).expect(201);

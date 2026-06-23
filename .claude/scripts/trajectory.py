@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-trajectory.py — Structured Trajectory Recording Module
+trajectory.py — 结构化轨迹记录模块
 
-Each autopilot execution records structured events for each feature/gate/round to a JSONL file.
-Used by benchmark runner and subsequent analysis.
+每次 autopilot 执行都会把每个功能/质量门禁/轮次的结构化事件记录到 JSONL 文件中。
+供基准测试运行器和后续分析使用。
 
-Usage (as imported module):
+用法(作为模块导入):
     from trajectory import Trajectory
 
     traj = Trajectory(".harness/trajectories/run-20260519.jsonl")
@@ -13,7 +13,7 @@ Usage (as imported module):
                error_summary="TS2304: Cannot find name 'x'", fix_round=1, duration_sec=120)
     traj.summary(success=True, total_duration_sec=1800, features_completed=12)
 
-Usage (CLI trajectory viewer):
+用法(CLI 轨迹查看器):
     python .claude/scripts/trajectory.py show .harness/trajectories/run-20260519.jsonl
     python .claude/scripts/trajectory.py stats .harness/trajectories/
 """
@@ -27,7 +27,7 @@ from typing import Optional
 
 
 class Trajectory:
-    """Append-only structured trajectory recorder."""
+    """只追加写入的结构化轨迹记录器。"""
 
     def __init__(self, path: str):
         self.path = Path(path)
@@ -51,7 +51,7 @@ class Trajectory:
         duration_sec: float = 0,
         extra: Optional[dict] = None,
     ):
-        """Record a single gate event."""
+        """记录单个质量门禁事件。"""
         record = {
             "type": "event",
             "feature": feature,
@@ -78,7 +78,7 @@ class Trajectory:
         diff_stats: Optional[dict] = None,
         extra: Optional[dict] = None,
     ):
-        """Record a run summary."""
+        """记录一次运行的汇总信息。"""
         record = {
             "type": "summary",
             "success": success,
@@ -95,12 +95,12 @@ class Trajectory:
         self._write(record)
 
     def meta(self, key: str, value):
-        """Record metadata (benchmark name, project description, etc)."""
+        """记录元数据(基准测试名称、项目描述等)。"""
         self._write({"type": "meta", "key": key, "value": value})
 
 
 def load_trajectory(path: str) -> list:
-    """Load all records from a JSONL file."""
+    """从 JSONL 文件加载所有记录。"""
     records = []
     with open(path, "r", encoding="utf-8") as f:
         for line in f:
@@ -114,7 +114,7 @@ def load_trajectory(path: str) -> list:
 
 
 def show_trajectory(path: str):
-    """Pretty-print a trajectory file."""
+    """美观地打印轨迹文件。"""
     records = load_trajectory(path)
     for r in records:
         rtype = r.get("type", "?")
@@ -129,7 +129,7 @@ def show_trajectory(path: str):
             rnd = r.get("fix_round", 0)
             err = r.get("error_summary", "")
             dur = r.get("duration_sec", 0)
-            line = f"[{ts}] {icon} {feat} | {agent}/{gate} | round={rnd} | {dur}s"
+            line = f"[{ts}] {icon} {feat} | {agent}/{gate} | 轮次={rnd} | {dur}s"
             if err:
                 line += f" | {err}"
             print(line)
@@ -142,19 +142,19 @@ def show_trajectory(path: str):
             fr = r.get("fix_rounds_total", 0)
             hi = r.get("human_interventions", 0)
             print(f"\n[{ts}] SUMMARY: {icon}")
-            print(f"  Features: {fc}/{ft}")
-            print(f"  Duration: {dur}s")
-            print(f"  Fix rounds: {fr}")
-            print(f"  Human interventions: {hi}")
+            print(f"  功能: {fc}/{ft}")
+            print(f"  耗时: {dur}s")
+            print(f"  修复轮次: {fr}")
+            print(f"  人工干预: {hi}")
             if fg:
-                print(f"  Failed gates: {', '.join(fg)}")
+                print(f"  失败质量门禁: {', '.join(fg)}")
 
 
 def stats_trajectories(directory: str):
-    """Aggregate stats across all trajectory files in a directory."""
+    """汇总目录下所有轨迹文件的统计数据。"""
     dir_path = Path(directory)
     if not dir_path.exists():
-        print(f"Directory not found: {directory}")
+        print(f"目录不存在: {directory}")
         return
 
     all_summaries = []
@@ -169,7 +169,7 @@ def stats_trajectories(directory: str):
                 all_events.append(r)
 
     if not all_summaries:
-        print("No trajectory summaries found.")
+        print("未找到轨迹汇总记录。")
         return
 
     total_runs = len(all_summaries)
@@ -179,27 +179,27 @@ def stats_trajectories(directory: str):
     total_fix_rounds = sum(s.get("fix_rounds_total", 0) for s in all_summaries)
     total_human = sum(s.get("human_interventions", 0) for s in all_summaries)
 
-    # Per-gate failure rates
+    # 按质量门禁统计失败率
     gate_failures = {}
     for e in all_events:
         if e.get("status") == "fail":
             gate = e.get("gate", "?")
             gate_failures[gate] = gate_failures.get(gate, 0) + 1
 
-    print(f"Trajectory Stats ({total_runs} runs)")
+    print(f"轨迹统计(共 {total_runs} 次运行)")
     print("=" * 40)
-    print(f"  Success rate: {successes}/{total_runs} ({100*successes//max(total_runs,1)}%)")
-    print(f"  Total features completed: {total_features}")
-    print(f"  Total duration: {total_duration:.0f}s ({total_duration/60:.1f}min)")
-    print(f"  Total fix rounds: {total_fix_rounds}")
-    print(f"  Total human interventions: {total_human}")
+    print(f"  成功率: {successes}/{total_runs} ({100*successes//max(total_runs,1)}%)")
+    print(f"  完成功能总数: {total_features}")
+    print(f"  总耗时: {total_duration:.0f}s ({total_duration/60:.1f}min)")
+    print(f"  修复轮次总数: {total_fix_rounds}")
+    print(f"  人工干预总数: {total_human}")
     if gate_failures:
-        print(f"\n  Gate failure breakdown:")
+        print(f"\n  质量门禁失败分布:")
         for gate, count in sorted(gate_failures.items(), key=lambda x: -x[1]):
-            print(f"    {gate}: {count} failures")
+            print(f"    {gate}: {count} 次失败")
 
-    # Per-run table
-    print(f"\n  Per-run details:")
+    # 每次运行的明细表
+    print(f"\n  单次运行明细:")
     print(f"  {'File':<40} {'Result':<6} {'Features':<10} {'Duration':<10} {'FixRnds':<8} {'Human':<6}")
     print(f"  {'-'*40} {'-'*6} {'-'*10} {'-'*10} {'-'*8} {'-'*6}")
     for s in all_summaries:
@@ -213,46 +213,46 @@ def stats_trajectories(directory: str):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Trajectory recorder and viewer")
+    parser = argparse.ArgumentParser(description="轨迹记录器与查看器")
     sub = parser.add_subparsers(dest="cmd")
 
-    # record: append a single event
-    rec_p = sub.add_parser("record", help="Record a trajectory event")
-    rec_p.add_argument("--run", required=True, help="Run ID (used as filename stem)")
-    rec_p.add_argument("--feature", required=True, help="Feature ID, e.g. F003")
-    rec_p.add_argument("--agent", required=True, help="Agent name: coder/reviewer/verifier")
-    rec_p.add_argument("--gate", required=True, help="Gate name: build/typecheck/test/etc")
-    rec_p.add_argument("--status", required=True, choices=["pass", "fail"], help="pass or fail")
-    rec_p.add_argument("--error", default="", help="Error summary (for failures)")
-    rec_p.add_argument("--round", type=int, default=0, help="Fix round number")
-    rec_p.add_argument("--duration", type=float, default=0, help="Duration in seconds")
+    # record: 追加单个事件
+    rec_p = sub.add_parser("record", help="记录一条轨迹事件")
+    rec_p.add_argument("--run", required=True, help="运行 ID(用作文件名主干)")
+    rec_p.add_argument("--feature", required=True, help="功能 ID,例如 F003")
+    rec_p.add_argument("--agent", required=True, help="Agent 名称:coder/reviewer/verifier")
+    rec_p.add_argument("--gate", required=True, help="质量门禁名称:build/typecheck/test 等")
+    rec_p.add_argument("--status", required=True, choices=["pass", "fail"], help="pass 或 fail")
+    rec_p.add_argument("--error", default="", help="错误摘要(用于失败场景)")
+    rec_p.add_argument("--round", type=int, default=0, help="修复轮次编号")
+    rec_p.add_argument("--duration", type=float, default=0, help="耗时(秒)")
 
-    # meta: record run metadata
-    meta_p = sub.add_parser("meta", help="Record run metadata")
-    meta_p.add_argument("--run", required=True, help="Run ID")
-    meta_p.add_argument("--key", required=True, help="Metadata key")
-    meta_p.add_argument("--value", required=True, help="Metadata value")
+    # meta: 记录运行元数据
+    meta_p = sub.add_parser("meta", help="记录运行元数据")
+    meta_p.add_argument("--run", required=True, help="运行 ID")
+    meta_p.add_argument("--key", required=True, help="元数据键")
+    meta_p.add_argument("--value", required=True, help="元数据值")
 
-    # summary: record run summary
-    sum_p = sub.add_parser("summary", help="Record run summary")
-    sum_p.add_argument("--run", required=True, help="Run ID")
+    # summary: 记录运行汇总
+    sum_p = sub.add_parser("summary", help="记录运行汇总")
+    sum_p.add_argument("--run", required=True, help="运行 ID")
     sum_p.add_argument("--success", required=True, choices=["true", "false"])
     sum_p.add_argument("--features-completed", type=int, default=0)
     sum_p.add_argument("--features-total", type=int, default=0)
-    sum_p.add_argument("--duration", type=float, default=0, help="Total duration in seconds")
-    sum_p.add_argument("--failed-gates", default="", help="Comma-separated failed gates")
+    sum_p.add_argument("--duration", type=float, default=0, help="总耗时(秒)")
+    sum_p.add_argument("--failed-gates", default="", help="逗号分隔的失败质量门禁")
     sum_p.add_argument("--fix-rounds", type=int, default=0)
     sum_p.add_argument("--human-interventions", type=int, default=0)
 
-    show_p = sub.add_parser("show", help="Show a trajectory file")
-    show_p.add_argument("file", help="Path to .jsonl trajectory file")
+    show_p = sub.add_parser("show", help="展示一个轨迹文件")
+    show_p.add_argument("file", help=".jsonl 轨迹文件路径")
 
-    stats_p = sub.add_parser("stats", help="Aggregate stats for all trajectories")
-    stats_p.add_argument("directory", help="Directory containing .jsonl files")
+    stats_p = sub.add_parser("stats", help="汇总所有轨迹的统计信息")
+    stats_p.add_argument("directory", help="包含 .jsonl 文件的目录")
 
     args = parser.parse_args()
 
-    # Determine trajectory file path from --run
+    # 根据 --run 推断轨迹文件路径
     run_id = getattr(args, "run", None)
     traj_dir = os.environ.get("HARNESS_TRAJECTORY_DIR", str(Path(".harness/trajectories").resolve()))
     traj_path = os.path.join(traj_dir, f"{run_id}.jsonl") if run_id else None

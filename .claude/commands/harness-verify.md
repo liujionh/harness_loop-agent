@@ -1,67 +1,67 @@
 ---
-description: Phase 5 — Quality verification, run 8-phase quality gate pipeline
+description: 阶段 5 —— 质量验证,运行 8 阶段质量门禁流水线
 ---
 
-# Quality Verification (Phase 5)
+# 质量验证(阶段 5)
 
-You are Phase 5 of the Harness Engineering pipeline. Call harness-verifier agent to run the complete 8-phase quality gate pipeline and produce PASS/FAIL conclusion.
+你是 Harness 工程流水线的阶段 5。调用 harness-verifier agent 运行完整的 8 阶段质量门禁流水线,产出 PASS/FAIL 结论。
 
-## Parameters
+## 参数
 
-- `$ARGUMENTS`: No parameters
+- `$ARGUMENTS`:无参数
 
-## Execution Steps
+## 执行步骤
 
-1. **Read Configuration**:
-   - Read quality gate configuration from `.harness/config/harness.json`
-   - Confirm build, type check, lint, test commands
-   - Read `pipeline.required_gates` to confirm required gate list (if `required_gates` does not exist, default to `["build", "typecheck", "tests", "consistency"]`)
+1. **读取配置**:
+   - 从 `.harness/config/harness.json` 读取质量门禁配置
+   - 确认 build、type check、lint、test 命令
+   - 读取 `pipeline.required_gates` 确认必需门禁列表(若 `required_gates` 不存在,默认为 `["build", "typecheck", "tests", "consistency"]`)
 
-2. **Call harness-verifier agent**:
-   - Call method: Use Agent tool, `subagent_type: "harness-verifier"`
-   - Agent executes 8-phase verification pipeline:
-     1. Build verification (`build_command`)
-     2. Type check (`typecheck_command`)
-     3. Code standards (`lint_command`)
-     4. Test suite (`test_command` + `min_coverage`)
-     5. Security pattern scan (`security_patterns`)
-     6. Diff review (`diff_command`)
-     7. Runtime smoke test (`smoke_test_command`)
-     8. Cross-file consistency check (`consistency_check_command`)
-   - Each phase runs independently, record pass/fail
-   - required gate missing command → FAIL; optional gate missing command → SKIP
+2. **调用 harness-verifier agent**:
+   - 调用方式:使用 Agent 工具,`subagent_type: "harness-verifier"`
+   - agent 执行 8 阶段验证流水线:
+     1. 构建验证(`build_command`)
+     2. 类型检查(`typecheck_command`)
+     3. 代码规范(`lint_command`)
+     4. 测试套件(`test_command` + `min_coverage`)
+     5. 安全模式扫描(`security_patterns`)
+     6. diff 审查(`diff_command`)
+     7. 运行时冒烟测试(`smoke_test_command`)
+     8. 跨文件一致性检查(`consistency_check_command`)
+   - 每个阶段独立运行,记录 pass/fail
+   - 必需门禁缺失命令 → FAIL;可选门禁缺失命令 → SKIP
 
-3. **Error Handling**:
-   - If harness.json does not exist → Prompt to run `/harness-init` first
-   - required gate command not configured → Mark as FAIL (project configuration incomplete)
-   - optional gate command not configured → Mark as SKIP, record reason
-   - If verification fails 5 consecutive times → Escalate to human decision
+3. **错误处理**:
+   - 若 harness.json 不存在 → 提示先运行 `/harness-init`
+   - 必需门禁命令未配置 → 标记为 FAIL(项目配置不完整)
+   - 可选门禁命令未配置 → 标记为 SKIP,记录原因
+   - 若连续 5 次验证失败 → 升级为人工决策
 
-4. **Output Verification Report**:
-   - Summarize results of each phase
-   - If any failures, list specific error messages
-   - Update progress.txt
+4. **输出验证报告**:
+   - 汇总各阶段结果
+   - 若有失败,列出具体错误信息
+   - 更新 progress.txt
 
-## Output Format
+## 输出格式
 
 ```
-## Quality Verification Report (Phase 5)
+## 质量验证报告(阶段 5)
 
-### Verification Conclusion: PASS / FAIL
+### 验证结论:PASS / FAIL
 
-### Phase Results
-| Phase | Check Item | Required/Optional | Result | Details |
+### 阶段结果
+| 阶段 | 检查项 | 必需/可选 | 结果 | 详情 |
 |-------|------------|-------------------|--------|---------|
-| 1 | Build | required | PASS/FAIL | {duration} |
-| 2 | Type Check | required | PASS/FAIL | {error count} |
-| 3 | Code Standards | optional | PASS/FAIL/SKIP | {warning count} |
-| 4 | Test Suite | required | PASS/FAIL | {passed}/{total}, coverage {actual}% |
-| 5 | Security Scan | optional | PASS/FAIL/SKIP | {secrets/dependency vulns/env vars} |
-| 6 | Diff Review | optional | PASS/FAIL | {changed file count} |
-| 7 | Smoke Test | optional | PASS/FAIL/SKIP | {endpoint pass count/total} |
-| 8 | Consistency Check | required | PASS/FAIL/SKIP | {0 issues or N issues} |
+| 1 | 构建 | required | PASS/FAIL | {耗时} |
+| 2 | 类型检查 | required | PASS/FAIL | {错误数} |
+| 3 | 代码规范 | optional | PASS/FAIL/SKIP | {警告数} |
+| 4 | 测试套件 | required | PASS/FAIL | {passed}/{total},覆盖率 {actual}% |
+| 5 | 安全扫描 | optional | PASS/FAIL/SKIP | {密钥/依赖漏洞/环境变量} |
+| 6 | diff 审查 | optional | PASS/FAIL | {变更文件数} |
+| 7 | 冒烟测试 | optional | PASS/FAIL/SKIP | {端点通过数/总数} |
+| 8 | 一致性检查 | required | PASS/FAIL/SKIP | {0 个问题或 N 个问题} |
 
-### Next Steps
-- PASS → All quality gates passed, can continue to next feature
-- FAIL → Fix according to failure items and re-run `/harness-verify`
+### 后续步骤
+- PASS → 所有质量门禁通过,可继续下一个功能
+- FAIL → 根据失败项进行修复并重新运行 `/harness-verify`
 ```

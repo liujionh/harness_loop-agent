@@ -1,118 +1,118 @@
 ---
 name: harness-review
-description: Review skill — Provides standard operating procedures for the review phase for harness-reviewer Agent
+description: 评审技能 — 为 harness-reviewer Agent 提供评审阶段的标准操作规程
 origin: harness
 ---
 
-# Review Skill (harness-review)
+# 评审技能(harness-review)
 
-> This skill provides standard operating procedures for the review phase to harness-reviewer Agent.
+> 本技能为 harness-reviewer Agent 提供评审阶段的标准操作规程。
 
-## Applicable Phase
+## 适用阶段
 
-Pipeline Phase 4: Review Check
+流水线阶段 4:评审检查
 
-## Three-Stage Review Process
+## 三阶段评审流程
 
-### Stage 1: Spec Compliance
+### 阶段 1:规范符合性
 
-**Goal**: Verify implementation matches requirement specifications
+**目标**:验证实现是否符合需求规格
 
-Check items:
-1. Does implementation cover all functional points in feature description?
-2. Does each test_step have corresponding test?
-3. Is there over-implementation beyond requirement scope?
-4. Are all acceptance criteria in spec.md satisfied?
-5. Are hard constraints followed (from coding-invariants.md)?
+检查项:
+1. 实现是否覆盖功能描述中的所有功能点?
+2. 每个 test_step 是否都有对应测试?
+3. 是否存在超出需求范围的过度实现?
+4. spec.md 中的所有验收标准是否满足?
+5. 是否遵循硬约束(来自 coding-invariants.md)?
 
-Judgment criteria:
-- All functional points covered → Pass
-- Has omissions → CRITICAL
-- Has over-implementation → HIGH
-- Deviations not affecting functionality → MEDIUM
+判定标准:
+- 所有功能点覆盖 → 通过
+- 有遗漏 → CRITICAL
+- 有过度实现 → HIGH
+- 不影响功能的偏差 → MEDIUM
 
-### Stage 2: Test Validity
+### 阶段 2:测试有效性
 
-**Goal**: Verify tests truly verify expected behavior
+**目标**:验证测试是否真正验证了预期行为
 
-Check items:
-1. Do tests verify behavior described by test_step (not just calling functions)?
-2. Are there empty tests (only asserting true or no assertions)?
-3. Are edge cases covered?
-4. Are exception paths covered?
-5. Are tests coupled to implementation details (shouldn't be)?
-6. Are Mocks/Stubs reasonable (not over-mocked)?
+检查项:
+1. 测试是否验证了 test_step 描述的行为(而非仅调用函数)?
+2. 是否存在空测试(只断言 true 或无断言)?
+3. 边界情况是否覆盖?
+4. 异常路径是否覆盖?
+5. 测试是否耦合实现细节(本不该如此)?
+6. Mock/Stub 是否合理(无过度 Mock)?
 
-Common test anti-patterns:
-- `expect(true).toBe(true)` — meaningless assertion
-- Tests only verify function was called, not return value
-- Over-mocking makes tests meaningless
-- Only test happy path, ignore error scenarios
-- Test name doesn't match actual verified content
+常见测试反模式:
+- `expect(true).toBe(true)` — 无意义断言
+- 测试只验证函数被调用,不验证返回值
+- 过度 Mock 使测试失去意义
+- 只测快乐路径,忽略错误场景
+- 测试名称与实际验证内容不符
 
-### Stage 3: Code Quality
+### 阶段 3:代码质量
 
-**Goal**: Evaluate maintainability and security
+**目标**:评估可维护性与安全性
 
-**Error Handling**
-- Are all errors handled explicitly?
-- Is there silent error swallowing?
-- Are error messages clear?
+**错误处理**
+- 所有错误是否被显式处理?
+- 是否存在静默吞错?
+- 错误信息是否清晰?
 
-**Code Cleanliness**
-- Are there hardcoded magic values?
-- Is naming clear and consistent?
-- Are functions small enough (≤50 lines)?
-- Are files focused (≤800 lines)?
+**代码整洁度**
+- 是否存在硬编码魔法值?
+- 命名是否清晰一致?
+- 函数是否足够小(≤50 行)?
+- 文件是否聚焦(≤800 行)?
 
-**Architecture Compliance**
-- Follow layered architecture constraints?
-- Cross-layer calls through interfaces?
-- Any circular dependencies?
+**架构合规性**
+- 是否遵循分层架构约束?
+- 跨层调用是否通过接口?
+- 是否存在循环依赖?
 
-**Security Check**
-- Hardcoded keys/credentials?
-- User input validation?
-- SQL queries parameterized?
-- XSS/injection risks?
+**安全检查**
+- 是否有硬编码密钥/凭据?
+- 用户输入是否校验?
+- SQL 查询是否参数化?
+- 是否存在 XSS/注入风险?
 
-**Performance Concerns**
-- N+1 queries?
-- Missing pagination/limits?
-- Unnecessary synchronous operations?
+**性能隐患**
+- 是否存在 N+1 查询?
+- 是否缺失分页/限制?
+- 是否存在不必要的同步操作?
 
-## Severity Rating Standards
+## 严重级别评定标准
 
-### CRITICAL (Blocker)
-- Security vulnerabilities (injection, XSS, key leakage)
-- Data loss risk
-- Complete functional failure
-- Violation of core coding constraints (coding-invariants.md)
+### CRITICAL(阻断)
+- 安全漏洞(注入、XSS、密钥泄露)
+- 数据丢失风险
+- 完整功能失效
+- 违反核心编码约束(coding-invariants.md)
 
-**Action**: Must fix, return to Phase 3
+**处置**:必须修复,返回阶段 3
 
-### HIGH (Warning)
-- Important quality issues (missing error handling, invalid tests)
-- Logic errors that may cause bugs
-- Obvious performance issues
+### HIGH(警告)
+- 重要质量问题(缺失错误处理、测试无效)
+- 可能引发 bug 的逻辑错误
+- 明显的性能问题
 
-**Action**: Strongly recommend fix
+**处置**:强烈建议修复
 
-### MEDIUM (Info)
-- Maintainability issues (poor naming, overly long functions)
-- Missing edge tests
-- Minor architecture deviations
+### MEDIUM(信息)
+- 可维护性问题(命名不佳、函数过长)
+- 缺失边界测试
+- 轻微架构偏差
 
-**Action**: Consider fixing
+**处置**:考虑修复
 
-### LOW (Note)
-- Style suggestions
-- Comment improvements
-- Minor refactoring opportunities
+### LOW(备注)
+- 风格建议
+- 注释改进
+- 轻微重构机会
 
-**Action**: Optional
+**处置**:可选
 
-## Review Report Template
+## 评审报告模板
 
 ```markdown
 # Review Report — Feature {ID}
@@ -121,34 +121,34 @@ Common test anti-patterns:
 
 ## Findings
 
-### [CRITICAL] Issue Description
+### [CRITICAL] 问题描述
 - **File**: src/example.ts:42
-- **Problem**: Specific problem description
-- **Fix**: Specific fix suggestion
-- **Reason**: Why this is a problem
+- **Problem**: 具体问题描述
+- **Fix**: 具体修复建议
+- **Reason**: 为何这是个问题
 
-### [HIGH] Issue Description
+### [HIGH] 问题描述
 ...
 
-### [MEDIUM] Issue Description
+### [MEDIUM] 问题描述
 ...
 
-### [LOW] Issue Description
+### [LOW] 问题描述
 ...
 
 ## Positive Observations
-- Worthwhile practices
+- 值得肯定的做法
 
 ## Statistics
 - CRITICAL: N | HIGH: N | MEDIUM: N | LOW: N
 - Recommendation: APPROVED / NEEDS_CHANGES
 ```
 
-## Review Discipline
+## 评审纪律
 
-1. **Read-only principle**: Reviewer doesn't modify code, only outputs report
-2. **Version increment**: review_v1.md → review_v2.md, don't delete old versions
-3. **Objective description**: Each finding must include file path and line number
-4. **Constructive**: Each issue must include fix suggestion
-5. **Fair**: Record positive observations, not just problems
-6. **Loop limit**: Coding review maximum 2 rounds, beyond that escalate to human decision
+1. **只读原则**:评审者不修改代码,只输出报告
+2. **版本递增**:review_v1.md → review_v2.md,不删除旧版本
+3. **客观描述**:每条发现都必须包含文件路径和行号
+4. **建设性**:每个问题都必须附带修复建议
+5. **公正**:记录值得肯定的做法,而不仅是问题
+6. **循环上限**:编码评审最多 2 轮,超出则升级由人工决策

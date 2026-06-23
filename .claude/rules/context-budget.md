@@ -1,33 +1,33 @@
-# Context Budget Rules
+# 上下文预算规则
 
-## Core Principle
+## 核心原则
 
-When context window fill rate exceeds 40%, output quality rapidly deteriorates (hallucinations, circular output, format errors). Token consumption is not the constraint — better to spend more tokens than to compromise context completeness and accuracy.
+当上下文窗口填充率超过 40% 时,输出质量会迅速下降(幻觉、循环输出、格式错误)。Token 消耗不是约束所在 —— 宁可多花 token,也不要牺牲上下文的完整性和准确性。
 
-## Context Layered Loading
+## 上下文分层加载
 
-### L1 — Session Resident Layer
-- **Loading Method**: Automatically loaded via CLAUDE.md
-- **Content**: Project name, tech stack, Harness index table, feature statistics
-- **Principle**: Only include immutable or rarely changing information, but do not compress just to save tokens
+### L1 — 会话常驻层
+- **加载方式**:通过 CLAUDE.md 自动加载
+- **内容**:项目名称、技术栈、Harness 索引表、功能统计数据
+- **原则**:只包含不可变或很少变化的信息,但不要仅为节省 token 而压缩
 
-### L2 — Phase Triggered Layer
-- **Loading Method**: Actively read when Agent enters specific phase
-- **Files**:
-  - `L2-analyze.md`: Requirements decomposition guide
-  - `L2-coding.md`: Coding standards
-  - `L2-review.md`: Review checklist
-- **Principle**: Only load knowledge needed for current phase, but do not limit detail level of each file
+### L2 — 阶段触发层
+- **加载方式**:Agent 进入特定阶段时主动读取
+- **文件**:
+  - `L2-analyze.md`:需求分解指南
+  - `L2-coding.md`:编码规范
+  - `L2-review.md`:评审清单
+- **原则**:只加载当前阶段所需的知识,但不限制每个文件的详细程度
 
-### L3 — Deep Context
-- **Loading Method**: Read only when Agent determines need
-- **Files**: `L3-deep/api-reference.md`, `L3-deep/testing-patterns.md`
-- **Principle**: Load whenever it helps improve implementation quality, no length limit
+### L3 — 深度上下文
+- **加载方式**:仅在 Agent 判断有需要时读取
+- **文件**:`L3-deep/api-reference.md`、`L3-deep/testing-patterns.md`
+- **原则**:只要有助于提升实现质量就可加载,无长度限制
 
-## Context Discipline
+## 上下文纪律
 
-1. **Don't read all files at once** — Load on-demand (this is a quality principle, not cost-saving)
-2. **Archive stale progress.txt content to session files** — Keep information fresh
-3. **Only read needed features from feature_list.json** — Reduce interference, improve focus
-4. **Prioritize reading interfaces/type definitions for code files** — Read implementation details on-demand
-5. **Consider compressing context at phase boundaries** — When transitioning from coding to review phase, can discard temporary exploration results from coding phase
+1. **不要一次读取所有文件** —— 按需加载(这是质量原则,而非省钱)
+2. **将陈旧的 progress.txt 内容归档到会话文件** —— 保持信息新鲜
+3. **只从 feature_list.json 读取所需功能** —— 减少干扰,提高专注度
+4. **代码文件优先读取接口/类型定义** —— 实现细节按需读取
+5. **考虑在阶段边界压缩上下文** —— 从编码阶段过渡到评审阶段时,可丢弃编码阶段的临时探索结果

@@ -1,277 +1,277 @@
 # Harness Engineering
 
-Multi-Agent Coding Pipeline for Claude Code. Provide a project description, and it automatically decomposes requirements, writes code via TDD, performs quality verification, all without human intervention.
+为 Claude Code 打造的多 Agent 编码流水线。提供项目描述后,它会自动拆解需求、通过 TDD 编写代码、执行质量验证,全程无需人工介入。
 
-## What It Is
+## 它是什么
 
-Harness is not a model—it's the infrastructure wrapping the model. A bare LLM is a CPU without memory and disk; Harness is the operating system.
+Harness 不是一个模型——它是包裹模型的基础设施。一个裸的 LLM 就像没有内存和磁盘的 CPU;Harness 则是操作系统。
 
-This system is built on a core insight: **The capability bottleneck of Agents is not in the model, but in the infrastructure wrapping the model.** With the same model, a different Harness can produce order-of-magnitude differences in output quality.
+本系统建立在一个核心洞察之上:**Agent 的能力瓶颈不在模型本身,而在包裹模型的基础设施。** 同样的模型,不同的 Harness 能让输出质量产生数量级的差异。
 
-## Core Design Principles
+## 核心设计原则
 
-The entire system is built around four principles:
+整个系统围绕四条原则构建:
 
-| Principle | Implementation |
+| 原则 | 实现方式 |
 |------|---------|
-| **Separation of Doing and Judging** | The Agent writing code cannot review its own code—Reviewer is physically isolated (Write/Edit disabled) |
-| **Structured State** | feature_list.json uses JSON rather than Markdown so models don't "accidentally" modify structure |
-| **Mechanized Quality Gates** | All gates use exit code = 0 as the only pass condition, zero subjective judgment |
-| **Layered Context Loading** | L1/L2/L3 three layers, fill rate controlled below 40%, beyond which output quality degrades |
+| **做事与评判分离** | 写代码的 Agent 不能审查自己的代码——Reviewer 在物理上被隔离(禁用 Write/Edit) |
+| **结构化状态** | feature_list.json 使用 JSON 而非 Markdown,避免模型"顺手"修改结构 |
+| **机械化质量门禁** | 所有门禁都以 exit code = 0 作为唯一通过条件,零主观判断 |
+| **分层上下文加载** | L1/L2/L3 三层,填充率控制在 40% 以下,超过该阈值输出质量会下降 |
 
-Design points for the autonomous loop driver:
+自主循环驱动器的设计要点:
 
-| Mechanism | Purpose |
+| 机制 | 目的 |
 |------|------|
-| Bash Loop + Fresh Context | Clears conversation history each iteration to avoid long context pollution |
-| Stop Hook Mandatory Verification | Must run gates before finishing, cannot skip |
-| Event Log + Checkpoint | Resume from checkpoints, cross-session recovery |
-| Triple Independent Verification | G4/G5 gates use 3 independent AIs to verify once each, eliminating single-verification bias |
-| Circuit Breaker | Auto-stop after 3 consecutive failures to prevent wasting money |
+| Bash 循环 + 全新上下文 | 每次迭代清空对话历史,避免长上下文污染 |
+| Stop Hook 强制验证 | 结束前必须跑门禁,不可跳过 |
+| 事件日志 + 断点 | 从断点续跑,跨会话恢复 |
+| 三重独立验证 | G4/G5 关卡用 3 个独立 AI 各验一次,消除单次验证偏差 |
+| 断路器 | 连续失败 3 次自动停止,避免烧钱 |
 
-## Two Usage Modes
+## 两种使用模式
 
-### Mode 1: Autopilot (Recommended)
+### 模式一:Autopilot(推荐,自动驾驶模式)
 
-Just tell me what project you want to build, I'll run the entire pipeline automatically:
-
-```
-You: Build a user management system with JWT authentication, including registration, login, user profile, and role permissions
-Me: Auto-decompose requirements → TDD coding per feature → quality verification → delivery report
-```
-
-Or use the command:
+只需告诉我你要做什么项目,我会自动跑完整条流水线:
 
 ```
-/harness-autopilot a user management system with JWT authentication
+你:做一个带 JWT 认证的用户管理系统,包括注册、登录、用户资料、角色权限
+我:自动拆解需求 → 逐个 feature 进行 TDD 编码 → 质量验证 → 交付报告
 ```
 
-### Mode 2: Step-by-Step
-
-Manually control each phase, suitable for scenarios requiring human review:
+或使用命令:
 
 ```
-/harness-init [requirement description]     # Initialize, generate feature_list.json
-/harness-analyze [description]      # Phase 1: Requirement Analysis
-/harness-code [--feature F001]  # Phase 2+3: Planning + TDD Coding
-/harness-review [--feature F001] # Phase 4: Code Review
-/harness-verify              # Phase 5: Quality Gate Verification
-/harness-status [--verbose]  # Check progress anytime
-/harness-save                # Save current state
-/harness-resume [--latest]   # Resume last session
+/harness-autopilot 做一个带 JWT 认证的用户管理系统
 ```
 
-## 6-Phase Pipeline
+### 模式二:逐步模式
+
+手动控制每个阶段,适用于需要人工评审的场景:
 
 ```
-Phase 1: Requirement Analysis → Phase 2: Auto Planning → Phase 3: TDD Coding
+/harness-init [需求描述]     # 初始化,生成 feature_list.json
+/harness-analyze [描述]      # 阶段1:需求分析
+/harness-code [--feature F001]  # 阶段2+3:规划 + TDD 编码
+/harness-review [--feature F001] # 阶段4:代码评审
+/harness-verify              # 阶段5:质量门禁验证
+/harness-status [--verbose]  # 随时查看进度
+/harness-save                # 保存当前状态
+/harness-resume [--latest]   # 恢复上次会话
+```
+
+## 6 阶段流水线
+
+```
+阶段1: 需求分析 → 阶段2: 自动规划 → 阶段3: TDD 编码
                                             ↓
-Phase 6: Delivery Confirmation ← Phase 5: Verification Pass ← Phase 4: Review Check
+阶段6: 交付确认 ← 阶段5: 验证通过 ← 阶段4: 评审检查
 ```
 
-| Phase | Executor | Output |
+| 阶段 | 执行者 | 产出 |
 |------|--------|------|
-| Requirement Analysis | Initializer Agent | feature_list.json (task breakdown) |
-| Auto Planning + Coding | Coder Agent | Source code + tests + git commit |
-| Review Check | Reviewer Agent (read-only) | review_v{N}.md (severity rating) |
-| Verification Pass | Verifier Agent | verify_report.md (PASS/FAIL) |
-| Delivery Confirmation | Owner Agent | summary.md (delivery summary) |
+| 需求分析 | Initializer Agent | feature_list.json(任务拆解) |
+| 自动规划 + 编码 | Coder Agent | 源代码 + 测试 + git commit |
+| 评审检查 | Reviewer Agent(只读) | review_v{N}.md(严重程度评级) |
+| 验证通过 | Verifier Agent | verify_report.md(PASS/FAIL) |
+| 交付确认 | Owner Agent | summary.md(交付摘要) |
 
-## Agent Architecture
+## Agent 架构
 
 ```
                     ┌──────────────┐
-                    │   Owner     │ Orchestration hub, 6-phase dispatch
+                    │   Owner     │ 编排中枢,6 阶段分派
                     └───────┬──────┘
            ┌─────────────┼─────┼───────────┐
            ↓           ↓       ↓           ↓
      ┌───────────┐ ┌─────────┐ ┌──────────┐ ┌────────────┐
      │Initializer│ │ Coder  │ │Reviewer│ │ Verifier │
-     │ Requirement │ │TDD     │ │Read-only│ │8-phase    │
-     │ Analysis  │ │Coding  │ │Review  │ │Gates      │
+     │  需求     │ │TDD     │ │只读    │ │8 阶段    │
+     │  分析     │ │编码    │ │评审    │ │门禁      │
      └───────────┘ └─────────┘ └──────────┘ └────────────┘
                    ↑
            ┌──────────────────┐
-           │  Gatekeeper   │ Phase entry evaluation G1-G5 (read-only)
+           │  Gatekeeper   │ 阶段准入评估 G1-G5(只读)
            └──────────────────┘
                         ↑
                   ┌───────────┐
-                  │Autopilot │ Autonomous loop, auto-schedule above Agents
+                  │Autopilot │ 自主循环,自动调度上述 Agent
                   └───────────┘
 ```
-| Agent | Model | Responsibility | Key Constraint |
+| Agent | 模型 | 职责 | 关键约束 |
 |-------|------|------|---------|
-| Owner | Opus | Orchestration hub, human confirmation points in step-by-step mode | Does not write code |
-| Initializer | Opus | Requirement analysis, generate feature_list.json | Does not write code |
-| Coder | Sonnet | 12-step TDD coding protocol | feature_list.json only modify passes/notes |
-| Reviewer | Opus | Three-phase review (standards/tests/quality) | Write/Edit hard-blocked |
-| Gatekeeper | Opus | Phase entry evaluation G1-G5 | Write/Edit hard-blocked |
-| Verifier | Sonnet | 8-phase quality gate pipeline | Zero subjective judgment, exit code = 0 |
-| Autopilot | Sonnet | Autonomous loop scheduler | No human intervention required |
+| Owner | Opus | 编排中枢,逐步模式下负责人工确认点 | 不写代码 |
+| Initializer | Opus | 需求分析,生成 feature_list.json | 不写代码 |
+| Coder | Sonnet | 12 步 TDD 编码协议 | feature_list.json 只能改 passes/notes |
+| Reviewer | Opus | 三阶段评审(规范/测试/质量) | Write/Edit 被硬禁用 |
+| Gatekeeper | Opus | 阶段准入评估 G1-G5 | Write/Edit 被硬禁用 |
+| Verifier | Sonnet | 8 阶段质量门禁流水线 | 零主观判断,exit code = 0 |
+| Autopilot | Sonnet | 自主循环调度器 | 无需人工介入 |
 
-## Quality Gates
+## 质量门禁
 
-All gates are mechanistically verified, zero subjective judgment:
+所有门禁均为机械化验证,零主观判断:
 
-| Gate | Pass Condition |
+| 门禁 | 通过条件 |
 |------|---------|
 | Build | `npm run build` exit code = 0 |
 | TypeCheck | `npx tsc --noEmit` exit code = 0 |
-| Lint | `npm run lint` exit code = 0 (optional) |
-| Tests | All pass + coverage >= 80% |
-| Consistency | `consistency_check_command` exit code = 0 (cross-file consistency) |
-| Security | `security_scan_command` exit code = 0 (secret leakage scan) |
-| Smoke | `smoke_test_command` exit code = 0 (optional, runtime endpoint check) |
-| Diff | Only expected files changed (optional) |
+| Lint | `npm run lint` exit code = 0(可选) |
+| Tests | 全部通过 + coverage >= 80% |
+| Consistency | `consistency_check_command` exit code = 0(跨文件一致性) |
+| Security | `security_scan_command` exit code = 0(密钥泄露扫描) |
+| Smoke | `smoke_test_command` exit code = 0(可选,运行时端点检查) |
+| Diff | 只改了预期文件(可选) |
 
-## Context Management
+## 上下文管理
 
-When context fill rate exceeds 40%, output quality rapidly degrades. We use three-layer loading control:
+当上下文填充率超过 40% 时,输出质量迅速下降。我们采用三层加载控制:
 
 ```
-L1 Resident Layer (< 500 tokens)    → Auto-load each session, project name/iron rules/Agent routing
-L2 Phase Layer (< 2000 tokens)       → Load only when entering specific phase, coding standards/review checklist
-L3 Deep Layer (< 5000 tokens)        → Load only when feature involves >5 files
+L1 常驻层(< 500 tokens)    → 每次会话自动加载,项目名/铁律/Agent 路由
+L2 阶段层(< 2000 tokens)    → 进入特定阶段时才加载,编码规范/评审清单
+L3 深度层(< 5000 tokens)    → 当 feature 涉及 >5 个文件时才加载
 ```
 
-Additional optimizations:
-- Complex features use explore sub-Agent to isolate context (return only 1000-2000 token summary)
-- Read last 5 entries from failure-log at startup (memory recall, actively avoid known failure patterns)
-- Cross-verify progress.txt with git log (state consistency check)
+额外优化:
+- 复杂 feature 用 explore 子 Agent 隔离上下文(只回传 1000-2000 token 的摘要)
+- 启动时读取 failure-log 最近 5 条(记忆回喂,主动避开已知失败模式)
+- 用 git log 交叉校验 progress.txt(状态一致性检查)
 
-## Project Structure
+## 项目结构
 
 ```
 .claude/
-├── agents/            # 7 Agent definitions
-│   ├── harness-owner.md        Orchestration hub
-│   ├── harness-initializer.md  Requirement analysis
-│   ├── harness-coder.md        TDD coding (12-step protocol)
-│   ├── harness-reviewer.md     Read-only review
-│   ├── harness-gatekeeper.md   Phase entry evaluation G1-G5 (read-only)
-│   ├── harness-verifier.md     8-phase quality gates
-│   └── harness-autopilot.md    Autonomous loop scheduler
+├── agents/            # 7 个 Agent 定义
+│   ├── harness-owner.md        编排中枢
+│   ├── harness-initializer.md  需求分析
+│   ├── harness-coder.md        TDD 编码(12 步协议)
+│   ├── harness-reviewer.md     只读评审
+│   ├── harness-gatekeeper.md   阶段准入评估 G1-G5(只读)
+│   ├── harness-verifier.md     8 阶段质量门禁
+│   └── harness-autopilot.md    自主循环调度器
 │
-├── commands/          # 10 user commands
-│   ├── harness-init.md         Initialize project
-│   ├── harness-analyze.md      Requirement analysis
-│   ├── harness-code.md         TDD coding
-│   ├── harness-review.md       Code review
-│   ├── harness-verify.md       Quality verification
-│   ├── harness-status.md       Progress dashboard
-│   ├── harness-save.md         Save state
-│   ├── harness-resume.md       Resume session
-│   ├── harness-autopilot.md    Autopilot mode entry
-│   └── harness-self-test.md    Framework self-test
+├── commands/          # 10 个用户命令
+│   ├── harness-init.md         初始化项目
+│   ├── harness-analyze.md      需求分析
+│   ├── harness-code.md         TDD 编码
+│   ├── harness-review.md       代码评审
+│   ├── harness-verify.md       质量验证
+│   ├── harness-status.md       进度仪表盘
+│   ├── harness-save.md         保存状态
+│   ├── harness-resume.md       恢复会话
+│   ├── harness-autopilot.md    Autopilot 模式入口
+│   └── harness-self-test.md    框架自检
 │
-├── skills/            # 6 skill SOPs
-│   ├── harness-coding/         Coding phase workflow
-│   ├── harness-context/        Context loading rules
-│   ├── harness-review/         Review phase workflow
-│   ├── harness-verification/   Verification phase workflow
-│   ├── harness-session/        Session management
-│   └── harness-debugging/      Debugging workflow
+├── skills/            # 6 个技能 SOP
+│   ├── harness-coding/         编码阶段流程
+│   ├── harness-context/        上下文加载规则
+│   ├── harness-review/         评审阶段流程
+│   ├── harness-verification/   验证阶段流程
+│   ├── harness-session/        会话管理
+│   └── harness-debugging/      调试流程
 │
-├── rules/             # 5 rule constraints
-│   ├── pipeline-gates.md       Phase transition conditions
-│   ├── coding-invariants.md    Coding hard constraints
-│   ├── context-budget.md       Context budget
-│   ├── error-handling.md       Unified error handling
-│   └── security-hardening.md   OWASP Top 10 checks
+├── rules/             # 5 个规则约束
+│   ├── pipeline-gates.md       阶段转移条件
+│   ├── coding-invariants.md    编码硬约束
+│   ├── context-budget.md       上下文预算
+│   ├── error-handling.md       统一错误处理
+│   └── security-hardening.md   OWASP Top 10 检查
 │
-└── hooks/             # Python automation scripts
-    ├── on-stop.py               Session end detection
-    ├── on-file-change.py        File change tracking
-    ├── validate-feature-write.py feature_list.json guardian
-    ├── create-change-dir.py     Change directory creation
-    ├── generate-summary.py      Delivery summary generation
-    ├── append-changelog.py      Changelog appending
-    ├── diff-stat.py             Cross-platform diff gate
-    ├── smoke-test.py             Runtime smoke test
-    ├── consistency-check.py     Cross-file consistency verification
-    └── security-scan.py         Security pattern scan (cross-platform)
+└── hooks/             # Python 自动化脚本
+    ├── on-stop.py               会话结束检测
+    ├── on-file-change.py        文件变更追踪
+    ├── validate-feature-write.py feature_list.json 守护
+    ├── create-change-dir.py     变更目录创建
+    ├── generate-summary.py      交付摘要生成
+    ├── append-changelog.py      追加变更日志
+    ├── diff-stat.py             跨平台 diff 门禁
+    ├── smoke-test.py             运行时冒烟测试
+    ├── consistency-check.py     跨文件一致性验证
+    └── security-scan.py         安全模式扫描(跨平台)
 
 .harness/
 ├── config/
-│   └── harness.json             Gate commands + pipeline parameters + autopilot configuration
+│   └── harness.json             门禁命令 + 流水线参数 + autopilot 配置
 ├── context/
-│   ├── L1-core.md               Session resident (< 500 tokens)
-│   ├── L2-analyze.md            Requirement analysis guide
-│   ├── L2-coding.md             Coding standards
-│   ├── L2-review.md             Review checklist
-│   └── L3-deep/                 Deep context (load on demand)
-├── wiki/                        Knowledge base (architecture/conventions/data model/topology)
-├── changes/                     Change records (runtime generated)
-├── feature_list.json            Main task tracker
-├── progress.txt                 Cross-session progress notes
-├── failure-log.jsonl            Failure lessons (ratchet mechanism)
-├── benchmarks/                  Benchmark definitions
-└── trajectories/                Run trajectory records (JSONL)
+│   ├── L1-core.md               会话常驻层(< 500 tokens)
+│   ├── L2-analyze.md            需求分析指南
+│   ├── L2-coding.md             编码规范
+│   ├── L2-review.md             评审清单
+│   └── L3-deep/                 深度上下文(按需加载)
+├── wiki/                        知识库(架构/约定/数据模型/拓扑)
+├── changes/                     变更记录(运行时生成)
+├── feature_list.json            主任务追踪器
+├── progress.txt                 跨会话进度笔记
+├── failure-log.jsonl            失败教训(棘轮机制)
+├── benchmarks/                  基准测试定义
+└── trajectories/                运行轨迹记录(JSONL)
 
-plans/                           Project plans (e.g., studyscout-mvp-plan.md)
-src/                             Application source code (generated by harness)
-tests/                           Test code (TDD generated)
+plans/                           项目计划(如 studyscout-mvp-plan.md)
+src/                             应用源代码(由 harness 生成)
+tests/                           测试代码(TDD 生成)
 ```
 
-## Iron Rules
+## 铁律
 
-1. One feature at a time
-2. Write tests before implementation (TDD RED → GREEN)
-3. feature_list.json only modify `passes` and `notes`
-4. All quality gates mechanistically verified (exit code = 0)
-5. Review loop upper limits: analysis 3 rounds, coding 2 rounds
-6. Context fill rate < 40%
-7. Read last 5 entries from failure-log at startup (memory recall)
-8. Complex features (>5 files) use explore sub-Agent to isolate context
+1. 一次只做一个 feature
+2. 先写测试再写实现(TDD RED → GREEN)
+3. feature_list.json 只能改 `passes` 和 `notes`
+4. 所有质量门禁机械化验证(exit code = 0)
+5. 评审循环上限:分析 3 轮,编码 2 轮
+6. 上下文填充率 < 40%
+7. 启动时读取 failure-log 最近 5 条(记忆回喂)
+8. 复杂 feature(>5 个文件)用 explore 子 Agent 隔离上下文
 
-## Coding Standards
+## 编码标准
 
-1. **Think Before Coding** — State assumptions clearly, ask when uncertain, raise multiple interpretations
-2. **Simplicity First** — Minimum code to solve problems, rewrite if 200 lines can be 50 lines
-3. **Surgical Changes** — Only touch what must be touched, no "incidental" refactoring
-4. **Goal-Driven** — Transform each task into verifiable goals, loop until confirmed
+1. **先思考再编码** —— 清晰陈述假设,不确定就问,提出多种解读
+2. **简单优先** —— 用最少代码解决问题,200 行能压成 50 行就重写
+3. **外科手术式改动** —— 只动必须动的地方,不做"顺便的"重构
+4. **目标驱动** —— 把每个任务转成可验证的目标,循环直到确认通过
 
-## Safety Mechanisms
+## 安全机制
 
-- Token Budget Circuit Breaker — Prevent autonomous loop from wasting money
-- Consecutive Failure Circuit Breaker — Auto-stop after 3 consecutive FAILs
-- BLOCKED Signal — Agent proactively requests human intervention when encountering unsolvable problems
-- Reviewer Physical Isolation — Write/Edit tools hard-blocked, cannot modify code
-- Security Scan — `security_scan_command` scans for secret leakage patterns with cross-platform scripts, only passes when exit code = 0
+- Token 预算断路器 —— 防止自主循环烧钱
+- 连续失败断路器 —— 连续 3 次 FAIL 自动停止
+- BLOCKED 信号 —— Agent 遇到无法解决的问题时主动请求人工介入
+- Reviewer 物理隔离 —— Write/Edit 工具被硬禁用,无法修改代码
+- 安全扫描 —— `security_scan_command` 用跨平台脚本扫描密钥泄露模式,仅在 exit code = 0 时通过
 
-## Unified Error Handling
+## 统一错误处理
 
-All APIs use a unified envelope format:
+所有 API 使用统一封装格式:
 
 ```typescript
-// Success
+// 成功
 { success: true, data: T, error: null, meta?: { total, page, limit } }
 
-// Failure
+// 失败
 { success: false, data: null, error: { code: string, message: string } }
 ```
 
-Error codes: `VALIDATION_ERROR` | `UNAUTHORIZED` | `FORBIDDEN` | `NOT_FOUND` | `CONFLICT` | `RATE_LIMITED` | `INTERNAL_ERROR` | `SERVICE_UNAVAILABLE`
+错误码:`VALIDATION_ERROR` | `UNAUTHORIZED` | `FORBIDDEN` | `NOT_FOUND` | `CONFLICT` | `RATE_LIMITED` | `INTERNAL_ERROR` | `SERVICE_UNAVAILABLE`
 
-## Current Status
+## 当前状态
 
-Harness v1.3 framework is ready, validated through regression testing on two benchmark projects (todo-benchmark / knowledge-discovery).
+Harness v1.3 框架已就绪,通过两个基准测试项目(todo-benchmark / knowledge-discovery)的回归测试验证。
 
-Completed work:
-- 7 Agent definitions (Owner + Initializer + Coder + Reviewer + Gatekeeper + Verifier + Autopilot)
-- 10 command entry points
-- 6 skill SOPs
-- 5 rule constraints
-- 10 Python automation hooks
-- L1/L2/L3 layered context
-- Knowledge base (architecture/conventions/data model/topology)
-- Memory recall mechanism (failure-log → read at startup)
-- Sub-Agent context isolation (explore sub-agent delegation)
-- Autonomous loop driver (in-session one-stop mode)
-- Benchmark regression runner (benchmark-runner.py)
-- Trajectory recording module (trajectory.py)
-- Framework self-test script (harness-self-test.py)
-- Cross-file consistency check system (consistency-check.py)
-- Multi-language support (TypeScript / Python / Go language_profiles)
+已完成的工作:
+- 7 个 Agent 定义(Owner + Initializer + Coder + Reviewer + Gatekeeper + Verifier + Autopilot)
+- 10 个命令入口
+- 6 个技能 SOP
+- 5 个规则约束
+- 10 个 Python 自动化 hook
+- L1/L2/L3 分层上下文
+- 知识库(架构/约定/数据模型/拓扑)
+- 记忆回喂机制(failure-log → 启动时读取)
+- 子 Agent 上下文隔离(委派 explore 子 agent)
+- 自主循环驱动器(会话内一站式模式)
+- 基准测试回归运行器(benchmark-runner.py)
+- 轨迹记录模块(trajectory.py)
+- 框架自检脚本(harness-self-test.py)
+- 跨文件一致性检查系统(consistency-check.py)
+- 多语言支持(TypeScript / Python / Go language_profiles)
 
-Next steps: Run `/harness-autopilot` with a new project description, or run `python .claude/scripts/benchmark-runner.py verify` with benchmark projects.
+下一步:用新的项目描述运行 `/harness-autopilot`,或对基准测试项目运行 `python .claude/scripts/benchmark-runner.py verify`。

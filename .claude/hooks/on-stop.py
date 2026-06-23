@@ -1,22 +1,22 @@
-"""on-stop.py — Session End Handler
+"""on-stop.py — 会话结束处理器
 
-Triggered by Claude Code Stop hook
-Design principle: success is silent, failure is detailed
+由 Claude Code Stop 钩子触发
+设计原则: 成功保持静默, 失败输出详细信息
 
-Quality Gate Strategy:
-- required gates: determined by pipeline.required_gates, failures block Stop
-- optional Stop gates: determined by pipeline.optional_gates_on_stop, failures only warn
-- gate commands read dynamically from harness.json, single source of truth
+质量门禁策略:
+- 必需门禁: 由 pipeline.required_gates 决定, 失败会阻塞 Stop
+- 可选 Stop 门禁: 由 pipeline.optional_gates_on_stop 决定, 失败仅告警
+- 门禁命令从 harness.json 动态读取, 单一真相源
 
-- No changes: completely silent, exit(0)
-- Has changes: log state, output recovery hint
-- Gate failure: output error details, exit(1)
+- 无变更: 完全静默, exit(0)
+- 有变更: 记录状态, 输出恢复提示
+- 门禁失败: 输出错误详情, exit(1)
 """
 import sys, os, subprocess, json, signal, atexit
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts'))
 from run_command import run_pipeline_command
 
-# Windows pipe protection: suppress SIGPIPE / BrokenPipeError
+# Windows 管道保护: 抑制 SIGPIPE / BrokenPipeError
 try:
     signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 except (AttributeError, OSError):
@@ -41,7 +41,7 @@ def safe_print(*args, **kwargs):
         pass
 
 def load_hook_input() -> dict:
-    """Read Claude Code hook input from stdin when available."""
+    """在可用时从 stdin 读取 Claude Code 钩子输入。"""
     try:
         raw = sys.stdin.read()
     except Exception:
@@ -55,7 +55,7 @@ def load_hook_input() -> dict:
     return payload if isinstance(payload, dict) else {}
 
 def load_harness_config(project_dir: str) -> dict:
-    """Read harness.json. Returns empty dict if missing or invalid."""
+    """读取 harness.json。若缺失或无效则返回空字典。"""
     config_path = os.path.join(project_dir, '.harness', 'config', 'harness.json')
     if not os.path.isfile(config_path):
         return {}
@@ -88,7 +88,7 @@ def load_required_gates(config: dict) -> set[str]:
 
 
 def load_optional_stop_gates(config: dict) -> set[str]:
-    """Optional gates to run on Stop without blocking completion."""
+    """在 Stop 时运行的可选门禁, 不阻塞完成。"""
     default_optional = {'lint', 'security', 'diff'}
     configured = config.get('pipeline', {}).get('optional_gates_on_stop')
     if not isinstance(configured, list):
@@ -198,8 +198,8 @@ def session_changes_after_last_commit(session_changes: str, project_dir: str) ->
 def main():
     hook_input = load_hook_input()
     if hook_input.get('stop_hook_active'):
-        # Claude Code re-runs Stop hooks after a hook blocks completion.
-        # Returning success here prevents an infinite Stop-hook loop.
+        # Claude Code 会在某个钩子阻塞完成之后重新运行 Stop 钩子。
+        # 此处返回成功可防止 Stop 钩子陷入死循环。
         sys.exit(0)
 
     project_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -211,16 +211,16 @@ def main():
     errors = []
     warnings = []
 
-    # Quality gate checks: run when harness.json config exists or any package manager files exist
+    # 质量门禁检查: 当 harness.json 配置存在或任何包管理器文件存在时运行
     config = load_harness_config(project_dir)
-    # Merge gate commands: language_profiles[language] as base, quality_gates as override
+    # 合并门禁命令: language_profiles[language] 作为基础, quality_gates 作为覆盖
     profile_gates = {}
     lang = config.get('project', {}).get('language', 'typescript')
     profiles = config.get('language_profiles', {})
     if lang in profiles:
         profile_gates = profiles[lang]
     quality_overrides = config.get('quality_gates', {})
-    # Merge: profile provides language-specific commands, quality_gates overrides
+    # 合并: profile 提供语言特定命令, quality_gates 覆盖
     gates = {**profile_gates, **quality_overrides}
     required_gates = load_required_gates(config)
     optional_stop_gates = load_optional_stop_gates(config)
@@ -232,7 +232,7 @@ def main():
     has_any_project = has_pkg or has_web_pkg or has_pyproject or has_backend_pyproject or has_requirements
 
     if gates and has_any_project:
-        # Read all gate commands dynamically from harness.json
+        # 从 harness.json 动态读取所有门禁命令
         gate_definitions = [
             ('build', 'Build', gates.get('build_command', ''), 120),
             ('typecheck', 'TypeCheck', gates.get('typecheck_command', ''), 60),
@@ -250,7 +250,7 @@ def main():
                 continue
             if not command:
                 if required:
-                    errors.append(f'[{gate_name} Failed]\nrequired gate has no command configured')
+                    errors.append(f'[{gate_name} Failed]\n必需门禁未配置命令')
                 continue
             passed, error = run_pipeline_command(gate_name, command, project_dir, timeout)
             if not passed:
@@ -269,14 +269,14 @@ def main():
                 if not cov_ok:
                     errors.append(cov_error)
     elif has_pkg or has_web_pkg or has_pyproject or has_backend_pyproject or has_requirements:
-        # No harness.json but package manager files exist, run basic quick gates
+        # 无 harness.json 但存在包管理器文件, 运行基础快速门禁
         tsconfig = os.path.join(project_dir, 'tsconfig.json')
         if os.path.isfile(tsconfig):
             passed, error = run_pipeline_command('TypeCheck', 'npx tsc --noEmit', project_dir, 30)
             if not passed:
                 errors.append(error)
 
-        # Only run when package.json has lint script
+        # 仅当 package.json 含 lint 脚本时运行
         for pkg_path in [os.path.join(project_dir, 'package.json'), os.path.join(project_dir, 'web', 'package.json')]:
             if os.path.isfile(pkg_path):
                 try:
@@ -290,7 +290,7 @@ def main():
                 except Exception:
                     pass
 
-    # Has gate errors, trigger Agent to continue fixing
+    # 存在门禁错误, 触发 Agent 继续修复
     if errors:
         safe_print('━━━ Harness Quality Gates Detected Errors ━━━')
         for e in errors:
@@ -303,10 +303,10 @@ def main():
         for warning in warnings:
             safe_print(warning)
 
-    # Detect unsaved changes
+    # 检测未保存的变更
     dirty = False
 
-    # Git change detection
+    # Git 变更检测
     git_dir = os.path.join(project_dir, '.git')
     if os.path.isdir(git_dir):
         try:
@@ -324,9 +324,8 @@ def main():
         except Exception:
             pass
 
-    # session-changes.txt should only be dirty when it records changes newer
-    # than the latest commit. This prevents stale ignored runtime state from
-    # making every framework-branch Stop hook noisy.
+    # session-changes.txt 仅当记录了比最新提交更新的变更时才应判定为 dirty。
+    # 这避免陈旧的、被忽略的运行时状态使框架分支上的每次 Stop 钩子都产生噪声。
     session_changes = os.path.join(harness_dir, '.session-changes.txt')
     if session_changes_after_last_commit(session_changes, project_dir):
         dirty = True

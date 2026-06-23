@@ -1,66 +1,66 @@
 ---
-description: Resume last session — Read session file, display status summary, continue unfinished work
+description: 恢复上次会话 —— 读取会话文件,展示状态摘要,继续未完成的工作
 ---
 
-# Resume Session
+# 恢复会话
 
-Restore context from a previously saved session file, enabling users to seamlessly continue unfinished work.
+从先前保存的会话文件中恢复上下文,让用户无缝继续未完成的工作。
 
-## Parameters
+## 参数
 
-- `$ARGUMENTS`: Optional `--latest` to automatically select the most recent session file
-- If `--latest` specified: Load the most recent session directly
-- If not specified: List all available sessions for user selection
+- `$ARGUMENTS`:可选的 `--latest` 用于自动选择最近的会话文件
+- 若指定 `--latest`:直接加载最近的会话
+- 若未指定:列出所有可用会话供用户选择
 
-## Execution Steps
+## 执行步骤
 
-1. **Find Session Files**:
-   - Scan all `*-session.md` files in `.harness/sessions/` directory
-   - Sort by modification time (newest first)
+1. **查找会话文件**:
+   - 扫描 `.harness/sessions/` 目录下所有 `*-session.md` 文件
+   - 按修改时间排序(最新在前)
 
-2. **Select Session**:
-   - If `--latest`: Automatically select the newest session file
-   - If no parameters: List the most recent 5 sessions for user selection
-   - If no session files available: Prompt user that there are no saved sessions
+2. **选择会话**:
+   - 若指定 `--latest`:自动选择最新的会话文件
+   - 若无参数:列出最近 5 个会话供用户选择
+   - 若无会话文件可用:提示用户没有已保存的会话
 
-3. **Display Session Summary** (structured briefing):
-   - Extract key information from session file
-   - Present to user: What was done last, current status, blockers, exact next steps
+3. **展示会话摘要**(结构化简报):
+   - 从会话文件中提取关键信息
+   - 向用户展示:上次做了什么、当前状态、阻塞项、明确的后续步骤
 
-4. **Ask User**:
-   - `Continue from where you left off? (y/n)`
-   - If `y`: Based on "Exact Next Steps" in session file, determine corresponding phase and auto-execute corresponding command
-   - If `n`: Only display status, let user decide next steps
+4. **询问用户**:
+   - `从上次中断处继续?(y/n)`
+   - 若 `y`:根据会话文件中的"明确后续步骤",确定对应阶段并自动执行相应命令
+   - 若 `n`:仅展示状态,由用户决定后续步骤
 
-5. **If Continuing**:
-   - Determine command to execute from "Exact Next Steps" content in session file:
-     - If next step is coding → `/harness-code --feature F00X`
-     - If next step is review → `/harness-review --feature F00X`
-     - If next step is verification → `/harness-verify`
-     - If next step is analysis → `/harness-analyze`
-   - Default fallback: `/harness-code --feature F00X`
+5. **若继续**:
+   - 从会话文件中的"明确后续步骤"内容确定要执行的命令:
+     - 若下一步是编码 → `/harness-code --feature F00X`
+     - 若下一步是评审 → `/harness-review --feature F00X`
+     - 若下一步是验证 → `/harness-verify`
+     - 若下一步是分析 → `/harness-analyze`
+   - 默认回退:`/harness-code --feature F00X`
 
-## Output Format
+## 输出格式
 
 ```
-## Session Resume
+## 会话恢复
 
-### Recent Session
-> {date} — {session filename}
+### 最近会话
+> {日期} — {会话文件名}
 
-### Last Work Content
-- Completed items: {What WORKED summary}
-- Issues encountered: {What Did NOT Work summary}
+### 上次工作内容
+- 已完成项:{What WORKED 摘要}
+- 遇到的问题:{What Did NOT Work 摘要}
 
-### Current Status
-- Feature progress: {passed}/{total}
-- File changes: {Current State summary}
-- Blockers: {Blockers or "none"}
+### 当前状态
+- 功能进度:{passed}/{total}
+- 文件变更:{Current State 摘要}
+- 阻塞项:{Blockers 或"无"}
 
-### Exact Next Steps
-- {Exact Next Step content}
+### 明确的后续步骤
+- {Exact Next Step 内容}
 
-### Continue from where you left off? (y/n)
-> Enter y to auto-execute `/harness-code --feature F00X`
-> Enter n to return to manual control
+### 从上次中断处继续?(y/n)
+> 输入 y 自动执行 `/harness-code --feature F00X`
+> 输入 n 返回手动控制
 ```

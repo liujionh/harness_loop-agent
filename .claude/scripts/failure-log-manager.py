@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-failure-log-manager.py — Failure-log archiving, aggregation, and sliding window management
+failure-log-manager.py — 失败日志的归档、聚合与滑动窗口管理
 
-Commands:
-  tail   — Read last N records (default 5)
-  archive — Archive old records to .harness/sessions/failure-log-archive-{date}.jsonl
-  summary — Aggregate failure patterns by feature+gate
-  clean   — Clean main file after archiving
+命令:
+  tail   — 读取最后 N 条记录(默认 5)
+  archive — 将旧记录归档到 .harness/sessions/failure-log-archive-{date}.jsonl
+  summary — 按功能+质量门禁聚合失败模式
+  clean   — 归档后清理主文件
 
-Usage:
+用法:
   python .claude/scripts/failure-log-manager.py tail [--n 5]
   python .claude/scripts/failure-log-manager.py archive [--max-keep 20]
   python .claude/scripts/failure-log-manager.py summary
@@ -64,14 +64,14 @@ def cmd_tail(n=5):
     for r in tail:
         print(json.dumps(r, ensure_ascii=False))
     if not tail:
-        print(f"[failure-log] empty (no records or file does not exist)")
+        print(f"[failure-log] 为空(无记录或文件不存在)")
     return tail
 
 
 def cmd_archive(max_keep=20):
     records = load_records()
     if len(records) <= max_keep:
-        print(f"[failure-log] {len(records)} records, within limit ({max_keep}), nothing to archive")
+        print(f"[failure-log] 共 {len(records)} 条记录,在限额内({max_keep}),无需归档")
         return 0
 
     to_archive = records[:-max_keep]
@@ -84,18 +84,18 @@ def cmd_archive(max_keep=20):
     append_records(to_archive, archive_path)
     write_records(to_keep, FAILURE_LOG)
 
-    print(f"[failure-log] archived {len(to_archive)} records to {archive_path}")
-    print(f"[failure-log] kept {len(to_keep)} recent records")
+    print(f"[failure-log] 已归档 {len(to_archive)} 条记录到 {archive_path}")
+    print(f"[failure-log] 保留 {len(to_keep)} 条近期记录")
     return len(to_archive)
 
 
 def cmd_summary():
     records = load_records()
     if not records:
-        print("[failure-log] no records to summarize")
+        print("[failure-log] 没有可汇总的记录")
         return
 
-    # Aggregate by feature+gate
+    # 按功能+质量门禁聚合
     patterns = defaultdict(lambda: {"count": 0, "details": [], "suggestions": set()})
     for r in records:
         key = f"{r.get('feature', '?')}|{r.get('gate', '?')}|{r.get('stage', '?')}"
@@ -108,39 +108,39 @@ def cmd_summary():
         if suggestion:
             entry["suggestions"].add(suggestion)
 
-    print(f"Failure Pattern Summary ({len(records)} records, {len(patterns)} unique patterns)")
+    print(f"失败模式汇总(共 {len(records)} 条记录,{len(patterns)} 种唯一模式)")
     print("=" * 60)
     for key, info in sorted(patterns.items(), key=lambda x: -x[1]["count"]):
         parts = key.split("|")
         feature, gate, stage = parts[0], parts[1], parts[2]
         print(f"\n  {feature} / {gate} / {stage} — {info['count']}x")
         for d in info["details"]:
-            print(f"    detail: {d}")
+            print(f"    详情: {d}")
         for s in info["suggestions"]:
-            print(f"    fix: {s}")
+            print(f"    修复: {s}")
 
 
 def cmd_clean(max_keep=20):
     archived = cmd_archive(max_keep)
     if archived > 0:
-        print(f"[failure-log] cleaned, {archived} records archived")
+        print(f"[failure-log] 已清理,归档 {archived} 条记录")
     return archived
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Failure-Log Manager")
+    parser = argparse.ArgumentParser(description="失败日志管理器")
     sub = parser.add_subparsers(dest="cmd")
 
-    tail_p = sub.add_parser("tail", help="Show last N records")
-    tail_p.add_argument("--n", type=int, default=5, help="Number of records (default 5)")
+    tail_p = sub.add_parser("tail", help="展示最后 N 条记录")
+    tail_p.add_argument("--n", type=int, default=5, help="记录数量(默认 5)")
 
-    archive_p = sub.add_parser("archive", help="Archive old records")
-    archive_p.add_argument("--max-keep", type=int, default=20, help="Keep last N records (default 20)")
+    archive_p = sub.add_parser("archive", help="归档旧记录")
+    archive_p.add_argument("--max-keep", type=int, default=20, help="保留最后 N 条记录(默认 20)")
 
-    sub.add_parser("summary", help="Aggregate failure patterns")
+    sub.add_parser("summary", help="聚合失败模式")
 
-    clean_p = sub.add_parser("clean", help="Archive and clean")
-    clean_p.add_argument("--max-keep", type=int, default=20, help="Keep last N records (default 20)")
+    clean_p = sub.add_parser("clean", help="归档并清理")
+    clean_p.add_argument("--max-keep", type=int, default=20, help="保留最后 N 条记录(默认 20)")
 
     args = parser.parse_args()
 

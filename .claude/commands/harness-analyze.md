@@ -1,60 +1,60 @@
 ---
-description: Phase 1 — Requirements analysis, generate spec.md and tasks.md
+description: 阶段 1 —— 需求分析,生成 spec.md 与 tasks.md
 ---
 
-# Requirements Analysis (Phase 1)
+# 需求分析(阶段 1)
 
-You are Phase 1 of the Harness Engineering pipeline. Conduct deep analysis of user requirements and produce structured requirement specifications and task breakdowns.
+你是 Harness 工程流水线的阶段 1。对用户需求进行深入分析,产出结构化的需求规格说明与任务分解。
 
-## Parameters
+## 参数
 
-- `$ARGUMENTS`: Requirements description text, or spec file path
-- If no parameter provided: Check for `app_spec.txt` in project root directory
+- `$ARGUMENTS`:需求描述文本,或规格文件路径
+- 若未提供参数:检查项目根目录是否存在 `app_spec.txt`
 
-## Execution Steps
+## 执行步骤
 
-1. **Determine Input**: Follow same input parsing logic as `/harness-init`
+1. **确定输入**:遵循与 `/harness-init` 相同的输入解析逻辑
 
-2. **Call harness-initializer agent** (analysis mode):
-   - Focus on executing agent steps 2 (requirements analysis) and 6-7 (documentation)
-   - Difference between analysis mode and full initialization: No project skeleton creation (package.json, etc.), only output analysis documents
-   - Call method: Use Agent tool, `subagent_type: "harness-initializer"`, pass `MODE=analyze` at prompt start to inform agent of analysis mode, no project skeleton creation
-   - Deliverables:
-     - `.harness/changes/{type}-{name}-{YYYYMMDD}/analysis/spec.md` — Requirements specification
-     - `.harness/changes/{type}-{name}-{YYYYMMDD}/analysis/tasks.md` — Task breakdown
-     - `.harness/feature_list.json` — Feature tracking list
+2. **调用 harness-initializer agent**(分析模式):
+   - 聚焦于执行 agent 步骤 2(需求分析)与步骤 6-7(文档)
+   - 分析模式与完整初始化的差异:不创建项目骨架(package.json 等),只输出分析文档
+   - 调用方式:使用 Agent 工具,`subagent_type: "harness-initializer"`,在提示词开头传入 `MODE=analyze` 以告知 agent 为分析模式,不创建项目骨架
+   - 交付物:
+     - `.harness/changes/{type}-{name}-{YYYYMMDD}/analysis/spec.md` —— 需求规格说明
+     - `.harness/changes/{type}-{name}-{YYYYMMDD}/analysis/tasks.md` —— 任务分解
+     - `.harness/feature_list.json` —— 功能跟踪列表
 
-3. **Error Handling**:
-   - If feature_list.json already exists and has features → Append new features, do not overwrite existing ones
-   - If requirements description is too vague → Prompt user to provide specific details
-   - If analysis stage cannot generate valid test_steps → Require agent to redo breakdown
+3. **错误处理**:
+   - 若 feature_list.json 已存在且含有功能 → 追加新功能,不覆盖已有功能
+   - 若需求描述过于模糊 → 提示用户提供具体细节
+   - 若分析阶段无法生成有效的 test_steps → 要求 agent 重新分解
 
-4. **Display Analysis Results and Await Confirmation**:
-   - Output spec.md summary
-   - Output task list
-   - Ask user: `Are the requirements analysis accurate? Do you need adjustments?`
+4. **展示分析结果并等待确认**:
+   - 输出 spec.md 摘要
+   - 输出任务列表
+   - 询问用户:`需求分析是否准确?是否需要调整?`
 
-## Output Format
+## 输出格式
 
 ```
-## Requirements Analysis Complete (Phase 1)
+## 需求分析完成(阶段 1)
 
-### Requirements Specification Summary
-- Project: {name}
-- Tech Stack: {language/framework}
-- Core Features: {N} modules
-- Constraints: {list key constraints}
+### 需求规格说明摘要
+- 项目:{name}
+- 技术栈:{language/framework}
+- 核心功能:{N} 个模块
+- 约束条件:{列出关键约束}
 
-### Feature List
-| ID | Feature | Priority | Dependencies | Test Steps |
+### 功能列表
+| ID | 功能 | 优先级 | 依赖 | 测试步骤 |
 |----|---------|----------|---------------|------------|
-| F001 | {name} | P1 | - | {N} steps |
+| F001 | {name} | P1 | - | {N} 步 |
 
-### Documents Generated
-- spec.md: {path}
-- tasks.md: {path}
-- feature_list.json: {path}
+### 已生成文档
+- spec.md:{path}
+- tasks.md:{path}
+- feature_list.json:{path}
 
-### Awaiting Confirmation
-Please confirm whether the requirements analysis is accurate. After confirmation, run `/harness-code` to enter the coding phase.
+### 等待确认
+请确认需求分析是否准确。确认后,运行 `/harness-code` 进入编码阶段。
 ```

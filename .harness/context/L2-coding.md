@@ -1,10 +1,10 @@
-# L2 Coding Phase Context
+# L2 编码阶段上下文
 
-> Phase 2+3 specific: Load this file when entering coding.
+> Phase 2+3 专用:进入编码时加载本文件。
 
-## Coding Standards Quick Reference
+## 编码标准速查
 
-### Layered Architecture Constraints
+### 分层架构约束
 
 ```
 Controller (Request Layer)
@@ -17,12 +17,12 @@ Adapter (Adapter Layer)
   ← External service encapsulation
 ```
 
-**Forbidden**:
-- Controller directly calls Repository
-- Service directly executes SQL
-- Cross-layer passing raw database objects (must convert to DTO)
+**禁止**:
+- Controller 直接调用 Repository
+- Service 直接执行 SQL
+- 跨层传递原始数据库对象(必须转换为 DTO)
 
-### Unified Response Format
+### 统一响应格式
 
 ```typescript
 interface ApiResponse<T> {
@@ -37,7 +37,7 @@ interface ApiResponse<T> {
 }
 ```
 
-### Error Handling Pattern
+### 错误处理模式
 
 ```typescript
 class AppError extends Error {
@@ -53,41 +53,41 @@ class AppError extends Error {
 }
 ```
 
-### Common Imports
+### 常见导入
 
 ```typescript
 // Express
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 
-// Testing
+// 测试
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 ```
 
-### TDD Quick Reference
+### TDD 速查
 
-| Phase | Action | Verify |
+| 阶段 | 动作 | 验证 |
 |-------|--------|--------|
-| RED | Write test | Confirm test fails |
-| GREEN | Minimal implementation | Confirm test passes |
-| IMPROVE | Refactor | Confirm test still passes |
+| RED | 编写测试 | 确认测试失败 |
+| GREEN | 最小实现 | 确认测试通过 |
+| IMPROVE | 重构 | 确认测试仍通过 |
 
-### 12-Step Coding Protocol Quick Reference
+### 12 步编码协议速查
 
-1. Environment precheck (node -v, npm install, npm audit)
-2. `pwd` + `git log --oneline -10` + read `progress.txt` + read `feature_list.json` + read last 5 failure-log entries
-3. Select highest priority feature with `passes: false` and dependencies satisfied
-4. Read test_steps + Schema alignment + relevant source code + load L3 on demand
-5. Write test for each test_step (TDD RED)
-6. Minimal implementation to pass tests (TDD GREEN)
-7. Run all quality gates + type fix loop + coverage exclusion + lint adaptation
-8. Run cross-file consistency check (consistency-check.py) + dependency integrity check
-9. If pass, set `passes = true`, otherwise record reason
-10. Append progress.txt + write coding report
-11. Git commit (including Harness-Feature-ID trailer)
-12. Cleanup (no debug code, working tree clean)
+1. 环境预检(node -v、npm install、npm audit)
+2. `pwd` + `git log --oneline -10` + 读取 `progress.txt` + 读取 `feature_list.json` + 读取最近 5 条失败日志条目
+3. 选择 `passes: false` 且依赖已满足的最高优先级 feature
+4. 读取 test_steps + Schema 对齐 + 相关源代码 + 按需加载 L3
+5. 为每个 test_step 编写测试(TDD RED)
+6. 最小实现使测试通过(TDD GREEN)
+7. 运行所有质量门禁 + 类型修复循环 + 覆盖率排除 + lint 适配
+8. 运行跨文件一致性检查(consistency-check.py)+ 依赖完整性检查
+9. 通过则设置 `passes = true`,否则记录原因
+10. 追加 progress.txt + 编写编码报告
+11. Git 提交(包含 Harness-Feature-ID trailer)
+12. 清理(无调试代码,工作区干净)
 
-### Git Commit Format
+### Git 提交格式
 
 ```
 <type>(<scope>): <description>
@@ -95,4 +95,4 @@ import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 Harness-Feature-ID: F001
 ```
 
-Types: feat, fix, refactor, test, chore
+类型:feat、fix、refactor、test、chore

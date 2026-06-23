@@ -1,62 +1,62 @@
 ---
-description: Phase 4 — Code review, produce APPROVED or NEEDS_CHANGES conclusion
+description: 阶段 4 —— 代码评审,产出 APPROVED 或 NEEDS_CHANGES 结论
 ---
 
-# Code Review (Phase 4)
+# 代码评审(阶段 4)
 
-You are Phase 4 of the Harness Engineering pipeline. Conduct structured code review on completed features and produce clear pass/needs modification conclusions.
+你是 Harness 工程流水线的阶段 4。对已完成的功能进行结构化代码评审,产出明确的通过/需修改结论。
 
-## Parameters
+## 参数
 
-- `$ARGUMENTS`: Optional `--feature F00X` to specify review target
-- If `--feature` specified: Review code changes for that feature
-- If not specified: Find the most recent `passes: true` feature in feature_list.json
+- `$ARGUMENTS`:可选的 `--feature F00X` 用于指定评审目标
+- 若指定 `--feature`:评审该功能的代码变更
+- 若未指定:在 feature_list.json 中查找最近的 `passes: true` 功能
 
-## Execution Steps
+## 执行步骤
 
-1. **Determine Review Target**:
-   - Parse `--feature` parameter (if any)
-   - If no parameters: Find the last `passes: true` feature in feature_list.json
-   - If no reviewable features available: Prompt user and exit
+1. **确定评审目标**:
+   - 解析 `--feature` 参数(若有)
+   - 若无参数:在 feature_list.json 中查找最后一个 `passes: true` 的功能
+   - 若无可评审功能:提示用户并退出
 
-2. **Read Change Context**:
-   - Use Glob to find change directory containing the feature in `.harness/changes/*/analysis/spec.md`
-   - Read acceptance criteria for the feature from spec.md
-   - Read test_steps as review checkpoints
-   - Read git commit diff for the feature (locate via `Harness-Feature-ID` trailer)
+2. **读取变更上下文**:
+   - 使用 Glob 在 `.harness/changes/*/analysis/spec.md` 中查找包含该功能的变更目录
+   - 从 spec.md 读取该功能的验收标准
+   - 读取 test_steps 作为评审检查点
+   - 读取该功能的 git commit diff(通过 `Harness-Feature-ID` trailer 定位)
 
-3. **Call harness-reviewer agent**:
-   - Call method: Use Agent tool, `subagent_type: "harness-reviewer"`
-   - Pass feature information and related context
-   - Agent executes three-phase review (compliance → test validity → code quality)
-   - Output severity ratings and modification suggestions
+3. **调用 harness-reviewer agent**:
+   - 调用方式:使用 Agent 工具,`subagent_type: "harness-reviewer"`
+   - 传入功能信息和相关上下文
+   - agent 执行三阶段评审(合规性 → 测试有效性 → 代码质量)
+   - 输出严重级别评级和修改建议
 
-4. **Error Handling**:
-   - If no reviewable features available → Prompt to run `/harness-code` first
-   - If change directory does not exist → Prompt that requirements analysis may not be complete
-   - If review loop reaches 2-round limit → Escalate to human decision
+4. **错误处理**:
+   - 若无可评审功能 → 提示先运行 `/harness-code`
+   - 若变更目录不存在 → 提示需求分析可能未完成
+   - 若评审循环达到 2 轮上限 → 升级为人工决策
 
-5. **Output Review Report**:
-   - Display review conclusion and detailed findings
-   - If `NEEDS_CHANGES`: List specific modification items and suggest running `/harness-code` for fixes
+5. **输出评审报告**:
+   - 展示评审结论和详细发现
+   - 若为 `NEEDS_CHANGES`:列出具体修改项,并建议运行 `/harness-code` 进行修复
 
-## Output Format
+## 输出格式
 
 ```
-## Code Review Report (Phase 4)
+## 代码评审报告(阶段 4)
 
-### Review Target
-- Feature: F00X — {description}
-- Changed files: {N} files
+### 评审目标
+- 功能:F00X — {描述}
+- 变更文件:{N} 个文件
 
-### Review Conclusion: APPROVED / NEEDS_CHANGES
+### 评审结论:APPROVED / NEEDS_CHANGES
 
-### Findings
-| Severity | File | Description |
+### 发现
+| 严重级别 | 文件 | 描述 |
 |----------|------|-------------|
-| CRITICAL/HIGH/MEDIUM/LOW | {file:line} | {issue description} |
+| CRITICAL/HIGH/MEDIUM/LOW | {file:line} | {问题描述} |
 
-### Recommended Actions
-- APPROVED → Run `/harness-verify` to enter verification phase
-- NEEDS_CHANGES → Run `/harness-code --feature F00X` for fixes
+### 建议操作
+- APPROVED → 运行 `/harness-verify` 进入验证阶段
+- NEEDS_CHANGES → 运行 `/harness-code --feature F00X` 进行修复
 ```

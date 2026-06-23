@@ -1,150 +1,150 @@
 ---
 name: harness-coding
-description: Coding skill — Standard operating procedures for the coding phase for harness-coder Agent
+description: 编码技能 — harness-coder Agent 编码阶段的标准操作规程
 origin: harness
 ---
 
-# Coding Skill (harness-coding)
+# 编码技能(harness-coding)
 
-> This skill provides standard operating procedures for the coding phase to harness-coder Agent.
+> 本技能为 harness-coder Agent 提供编码阶段的标准操作规程。
 
-## Applicable Phase
+## 适用阶段
 
-Pipeline Phase 2+3: Auto Planning + Coding Implementation
+流水线阶段 2+3:自动规划 + 编码实现
 
-## Layered Coding Standards
+## 分层编码规范
 
-Follow layered architecture, implementing from top to bottom:
+遵循分层架构,自顶向下实现:
 
 ```
 Controller → Service → Domain → Repository → Adapter
-   Request Layer   Business Layer  Domain Layer  Data Layer  Adapter Layer
+   请求层        业务层       领域层       数据层       适配器层
 ```
 
-### Controller (Request Layer)
-- Only perform parameter validation (zod/joi) and call Service
-- No business logic allowed
-- Unified error handling middleware
-- Return unified envelope format
+### Controller(请求层)
+- 只做参数校验(zod/joi)并调用 Service
+- 不允许包含业务逻辑
+- 统一的错误处理中间件
+- 返回统一封装格式
 
-### Service (Business Layer)
-- Handle core business logic
-- Access data through Repository interface
-- Orchestrate multiple Domain objects
-- Transaction boundary management
+### Service(业务层)
+- 处理核心业务逻辑
+- 通过 Repository 接口访问数据
+- 编排多个 Domain 对象
+- 事务边界管理
 
-### Domain (Domain Layer)
-- Pure business entities, no I/O dependencies
-- Contain business rules and validation logic
-- No dependency on external frameworks
+### Domain(领域层)
+- 纯业务实体,无 I/O 依赖
+- 包含业务规则与校验逻辑
+- 不依赖任何外部框架
 
-### Repository (Data Layer)
-- Define data access interface
-- Encapsulate storage details (database/API/file)
-- Return Domain objects, not raw data
+### Repository(数据层)
+- 定义数据访问接口
+- 封装存储细节(数据库/API/文件)
+- 返回 Domain 对象,而非原始数据
 
-### Adapter (Adapter Layer)
-- External service call encapsulation
-- Timeout and fallback strategies
-- Response format conversion
+### Adapter(适配器层)
+- 外部服务调用封装
+- 超时与降级策略
+- 响应格式转换
 
-## Change-Driven Testing Principles
+## 变更驱动测试原则
 
-> Test whichever interface was changed. Tests should focus on actually changed API behavior, not unrelated paths.
+> 测试被改动的接口。测试应聚焦于真正变更的 API 行为,而非无关路径。
 
-- Each test_step corresponds to one test case
-- Test naming format: `should {expected behavior} when {condition}`
-- Tests verify specific behavior (input → output), not implementation details
-- No empty assertions (`expect(true).toBe(true)`)
+- 每个 test_step 对应一个测试用例
+- 测试命名格式:`should {期望行为} when {条件}`
+- 测试验证具体行为(输入 → 输出),而非实现细节
+- 禁止空断言(`expect(true).toBe(true)`)
 
-## TDD Practice Guide (12-Step Protocol)
+## TDD 实践指南(12 步协议)
 
-> Note: This skill is the basic protocol quick reference. v1.1/v1.2 enhanced steps (Step 0 environment precheck, Steps 6a-6e gate enhancements) are detailed in the harness-coder Agent definition.
+> 注:本技能为基础协议速查。v1.1/v1.2 增强步骤(Step 0 环境预检、Steps 6a-6e 门禁增强)详见 harness-coder Agent 定义。
 
-### Steps 1-3: Positioning and Planning
+### Steps 1-3:定位与规划
 
-1. **Positioning and Memory Feed**:
-   - `pwd` + `git log --oneline -10` + read `progress.txt` + read `feature_list.json`
-   - Read last 5 records from `.harness/failure-log.jsonl` (skip if file doesn't exist), extract failure lessons relevant to current feature/phase
-   - Compare commit SHA from last progress.txt record with `git log -1 --format=%H`, if inconsistent prompt user to confirm restore point
-2. **Select Task**: Choose highest priority feature with `passes: false` and all `depends_on` satisfied
-3. **Read Context**:
-   - If feature involves >5 files: Use Agent tool to delegate explore sub-agent for code search, require return of most detailed summary possible (file list + key interfaces + existing patterns summary)
-   - If ≤5 files: Read relevant source code directly
-   - Load L3 deep context on demand
+1. **定位与记忆注入**:
+   - `pwd` + `git log --oneline -10` + 读取 `progress.txt` + 读取 `feature_list.json`
+   - 读取 `.harness/failure-log.jsonl` 的最近 5 条记录(文件不存在则跳过),提取与当前功能/阶段相关的失败教训
+   - 将上一次 progress.txt 记录中的 commit SHA 与 `git log -1 --format=%H` 对比,若不一致则提示用户确认还原点
+2. **选择任务**:选择 `passes: false` 且所有 `depends_on` 均已满足的最高优先级功能
+3. **读取上下文**:
+   - 若功能涉及 >5 个文件:使用 Agent 工具委托 explore 子 Agent 进行代码搜索,要求返回尽可能详尽的摘要(文件清单 + 关键接口 + 现有模式总结)
+   - 若 ≤5 个文件:直接读取相关源码
+   - 按需加载 L3 深度上下文
 
-### Step 3b: Sprint Contract (Definition of Done)
+### Step 3b:Sprint 契约(完成定义)
 
-Before writing any code, explicitly write down the definition of "done" — writing down completion conditions prevents scope drift better than any prompt adjustment.
+在编写任何代码之前,显式写下"完成"的定义——书面记录完成条件比任何提示词调整更能防止范围漂移。
 
-1. **Read test_steps**: Convert each test_step of the feature into mechanically verifiable pass conditions
-2. **Write Done Contract**: Write at the top of coding_report.md:
+1. **读取 test_steps**:将功能的每个 test_step 转化为可机械化验证的通过条件
+2. **编写完成契约**:在 coding_report.md 顶部写入:
    ```
    ## Done Contract (Definition of Done)
    - Feature: F{ID} — {name}
    - Completion conditions:
-     1. [pass condition for test_step_1]
-     2. [pass condition for test_step_2]
+     1. [test_step_1 的通过条件]
+     2. [test_step_2 的通过条件]
      ...
    - Quality gate standards: build=0, typecheck=0, lint=0, test=0, coverage≥80%, security=0
    ```
-3. **Negotiate with Reviewer**: Done Contract is the contract between coder and reviewer. Review uses this as standard, no out-of-scope judgments
+3. **与 Reviewer 协商**:完成契约是编码者与评审者之间的契约。评审以此为准绳,不做超出范围的评判
 
-**Why this step is needed**: Prevents requirement scope drift during coding, ensures coder and reviewer have consistent understanding of "done".
+**为何需要此步骤**:防止编码过程中需求范围漂移,确保编码者与评审者对"完成"有一致理解。
 
-### Step 4: TDD RED (Write Failing Tests)
+### Step 4:TDD RED(编写失败测试)
 
-- Write test cases for each test_step
-- Run tests, confirm all fail
-- If not all fail, tests are written incorrectly
+- 为每个 test_step 编写测试用例
+- 运行测试,确认全部失败
+- 若未全部失败,则测试编写有误
 
-### Step 5: TDD GREEN (Minimal Implementation)
+### Step 5:TDD GREEN(最小实现)
 
-- Write minimal code to make tests pass
-- No over-implementation beyond requirements
-- Strictly follow hard constraints in coding-invariants.md
-- Prefer standard libraries and widely validated packages
+- 编写最小代码使测试通过
+- 不做超出需求范围的过度实现
+- 严格遵守 coding-invariants.md 中的硬约束
+- 优先使用标准库和经过广泛验证的包
 
-### Steps 6-7: Verification and Status Update
+### Steps 6-7:验证与状态更新
 
-6. **Local Verification**: Run all quality gates defined in harness.json in sequence
-7. **Update Status**: If pass, set `passes = true`, otherwise record failure reason (only modify passes and notes)
+6. **本地验证**:按顺序运行 harness.json 中定义的所有质量门禁
+7. **更新状态**:若通过则置 `passes = true`,否则记录失败原因(只修改 passes 和 notes)
 
-### Step 8: Record Progress
+### Step 8:记录进度
 
-- Append to `.harness/progress.txt` (including what worked / what didn't / files changed / tests / next)
-- Write coding report to `.harness/changes/{name}-{date}/coding/coding_report.md`
+- 追加写入 `.harness/progress.txt`(包括:哪些有效 / 哪些无效 / 改动文件 / 测试 / 下一步)
+- 将编码报告写入 `.harness/changes/{name}-{date}/coding/coding_report.md`
 
-### Step 9: Git Commit
+### Step 9:Git 提交
 
-- Conventional commit format: `feat(scope): brief description`
-- Must include trailer: `Harness-Feature-ID: F{ID}`
-- Add `Constraint:`/`Rejected:`/`Directive:` trailer for important decisions
+- 约定式提交格式:`feat(scope): 简要描述`
+- 必须包含 trailer:`Harness-Feature-ID: F{ID}`
+- 对重要决策添加 `Constraint:`/`Rejected:`/`Directive:` trailer
 
-### Step 10: Cleanup State
+### Step 10:清理状态
 
-- Confirm no console.log, no TODO, no debug code
-- Confirm git working tree is clean
-- Leave recoverable state for next session
+- 确认无 console.log、无 TODO、无调试代码
+- 确认 git 工作区干净
+- 为下一个会话留下可恢复的状态
 
-## Code Style Requirements
+## 代码风格要求
 
-### Naming Conventions
-- File names: kebab-case (`user-service.ts`)
-- Class names: PascalCase (`UserService`)
-- Functions/variables: camelCase (`findUserById`)
-- Constants: UPPER_SNAKE_CASE (`MAX_RETRY_COUNT`)
-- Interfaces: PascalCase + optional I prefix (`IUserRepository` or `UserRepository`)
+### 命名规范
+- 文件名:kebab-case(`user-service.ts`)
+- 类名:PascalCase(`UserService`)
+- 函数/变量:camelCase(`findUserById`)
+- 常量:UPPER_SNAKE_CASE(`MAX_RETRY_COUNT`)
+- 接口:PascalCase + 可选 I 前缀(`IUserRepository` 或 `UserRepository`)
 
-### Import Order
-1. Node.js built-in modules
-2. Third-party packages
-3. Project internal modules
-4. Type imports (`import type`)
+### 导入顺序
+1. Node.js 内置模块
+2. 第三方包
+3. 项目内部模块
+4. 类型导入(`import type`)
 
-### Error Handling Pattern
+### 错误处理模式
 ```typescript
-// Unified error type
+// 统一错误类型
 class AppError extends Error {
   constructor(
     public readonly code: string,
@@ -157,40 +157,40 @@ class AppError extends Error {
   }
 }
 
-// Service layer throws business errors
+// Service 层抛出业务错误
 if (!user) {
   throw new AppError('USER_NOT_FOUND', 'User not found', 404);
 }
 
-// Controller layer unified capture via middleware
+// Controller 层通过中间件统一捕获
 ```
 
-### Immutable Patterns
-- Use `const` declarations, forbid `var`
-- Object updates use spread operator: `{ ...original, field: newValue }`
-- Array updates use `map`/`filter`/`reduce`, not `push`/`splice`
-- Use `Readonly<T>` and `ReadonlyArray<T>` constraints
+### 不可变模式
+- 使用 `const` 声明,禁止 `var`
+- 对象更新使用展开运算符:`{ ...original, field: newValue }`
+- 数组更新使用 `map`/`filter`/`reduce`,而非 `push`/`splice`
+- 使用 `Readonly<T>` 和 `ReadonlyArray<T>` 约束
 
-## Quality Self-Checklist
+## 质量自检清单
 
-Before completing coding, confirm each item:
+完成编码前,逐项确认:
 
-- [ ] All test_steps have corresponding tests
-- [ ] All tests pass
-- [ ] Coverage ≥ 80%
-- [ ] No console.log / debugger
-- [ ] No TODO comments
-- [ ] No hardcoded keys or magic values
-- [ ] Function bodies ≤ 50 lines
-- [ ] Nesting ≤ 4 levels
-- [ ] Follow layered architecture constraints
-- [ ] API responses use unified envelope format
+- [ ] 所有 test_steps 都有对应测试
+- [ ] 所有测试通过
+- [ ] 覆盖率 ≥ 80%
+- [ ] 无 console.log / debugger
+- [ ] 无 TODO 注释
+- [ ] 无硬编码密钥或魔法值
+- [ ] 函数体 ≤ 50 行
+- [ ] 嵌套 ≤ 4 层
+- [ ] 遵循分层架构约束
+- [ ] API 响应使用统一封装格式
 
-## Common Anti-Patterns (Forbidden)
+## 常见反模式(禁止)
 
-1. **Fat Controller** — Writing business logic in route handlers
-2. **Anemic Model** — Domain objects only have getters/setters, no behavior
-3. **Cross-layer Direct Dependency** — Controller directly calls Repository
-4. **Primitive Obsession** — Passing strings/numbers everywhere instead of value objects
-5. **Silent Error Swallowing** — Empty catch blocks or only log without handling
-6. **Over-abstraction** — Defining interfaces when only one implementation exists
+1. **胖 Controller** — 在路由处理器中编写业务逻辑
+2. **贫血模型** — Domain 对象只有 getter/setter,无行为
+3. **跨层直接依赖** — Controller 直接调用 Repository
+4. **基本类型偏执** — 到处传字符串/数字而不用值对象
+5. **静默吞错** — 空 catch 块或只记日志不处理
+6. **过度抽象** — 只有一个实现却定义接口

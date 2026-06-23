@@ -1,39 +1,39 @@
-# Shared Protocols (L3-deep)
+# 共享协议(L3-deep)
 
-> Shared formats, commands, and process definitions for all Agents. Agent definitions use `→ see shared-protocols` to reference this file.
+> 所有 Agent 共享的格式、命令和流程定义。Agent 定义使用 `→ see shared-protocols` 来引用本文件。
 
 ---
 
-## 1. Quality Gate Commands
+## 1. 质量门禁命令
 
-Read from `quality_gates` section in `.harness/config/harness.json`, not hardcoded. Standard order:
+从 `.harness/config/harness.json` 中的 `quality_gates` 段读取,而非硬编码。标准顺序:
 
-| # | Gate | required/optional | Command Key |
+| # | 门禁 | required/optional | 命令键 |
 |---|------|-------------------|-------------|
 | 1 | Build | required | `build_command` |
 | 2 | TypeCheck | required | `typecheck_command` |
 | 3 | Lint | optional | `lint_command` |
-| 4 | Tests | required | `test_command` (includes `min_coverage` check) |
+| 4 | Tests | required | `test_command`(含 `min_coverage` 检查) |
 | 5 | Security | optional | `security_scan_command` |
 | 6 | Diff | optional | `diff_command` |
 | 7 | Smoke Test | optional | `smoke_test_command` |
 | 8 | Consistency | required | `consistency_check_command` |
 
-required gate missing command → **FAIL** (project configuration incomplete).
-optional gate missing command → **SKIP** (record reason, don't block).
+required 门禁缺少命令 → **FAIL**(项目配置不完整)。
+optional 门禁缺少命令 → **SKIP**(记录原因,不阻断)。
 
-## 2. Failure-Log Format
+## 2. 失败日志格式
 
-File: `.harness/failure-log.jsonl` (append-only JSONL)
+文件:`.harness/failure-log.jsonl`(只追加的 JSONL)
 
 ```json
 {"ts":"2026-05-22T10:00:00Z","stage":"code|review|verify|autopilot|owner","feature":"F001","gate":"build","severity":"FAIL","detail":"Specific reason","suggestion":"Fix suggestion"}
 ```
 
-All Agents read last N entries in step 1 (memory feed) (default 5, adjustable via `failure-log-manager.py --tail N`).
-Skip if file doesn't exist, don't error.
+所有 Agent 在步骤 1(记忆输入)中读取最近 N 条(默认 5,可通过 `failure-log-manager.py --tail N` 调整)。
+文件不存在则跳过,不报错。
 
-## 3. Git Commit Format
+## 3. Git 提交格式
 
 ```
 <type>(<scope>): <description>
@@ -41,18 +41,18 @@ Skip if file doesn't exist, don't error.
 Harness-Feature-ID: F{ID}
 ```
 
-Types: feat, fix, refactor, test, chore, perf, ci, docs.
+类型:feat、fix、refactor、test、chore、perf、ci、docs。
 
-Optional trailers (for important decisions):
-- `Constraint:` Active constraint
-- `Rejected:` Rejected alternative and reason
-- `Directive:` Warning to future modifiers
+可选 trailer(用于记录重要决策):
+- `Constraint:` 活动约束
+- `Rejected:` 被否决的方案及原因
+- `Directive:` 对未来修改者的警告
 - `Confidence:` high | medium | low
 - `Scope-risk:` narrow | moderate | broad
 
-## 4. Progress.txt Format
+## 4. Progress.txt 格式
 
-Append-only text, add per session:
+只追加文本,按会话添加:
 
 ```
 === Session {YYYY-MM-DD} #{number} ({Agent name}) ===
@@ -64,38 +64,38 @@ Target: F{ID} - {feature name}
 - Next: {next step suggestion}
 ```
 
-## 5. Change Directory Naming
+## 5. 变更目录命名
 
 `.harness/changes/{type}-{feature_id}-{YYYYMMDD}/`
 
-- `type`: analysis / coding / review / verification
-- `feature_id`: lowercase kebab-case (F001 → f001)
-- Subdirectories within: analysis/ coding/ review/ verification/
+- `type`:analysis / coding / review / verification
+- `feature_id`:小写 kebab-case(F001 → f001)
+- 内部子目录:analysis/ coding/ review/ verification/
 
-## 6. Review Report Format
+## 6. 评审报告格式
 
-Start with `# Review Report`, end with `**Recommendation**: APPROVED / NEEDS_CHANGES`.
+以 `# Review Report` 开头,以 `**Recommendation**: APPROVED / NEEDS_CHANGES` 结尾。
 
-Finding format:
+问题项格式:
 ```
-### [CRITICAL|HIGH|MEDIUM|LOW] {issue description}
-- **File**: src/path.ts:line number
-- **Problem**: Specific description
-- **Fix**: Fix suggestion
-- **Reason**: Why this is a problem
+### [CRITICAL|HIGH|MEDIUM|LOW] {问题描述}
+- **File**: src/path.ts:行号
+- **Problem**: 具体描述
+- **Fix**: 修复建议
+- **Reason**: 为什么这是个问题
 ```
 
-## 7. Verification Report Format
+## 7. 验证报告格式
 
-8-phase table + failure details + confidence (HIGH/MEDIUM/LOW).
+8 阶段表格 + 失败详情 + 置信度(HIGH/MEDIUM/LOW)。
 
-## 8. Gatekeeper Evaluation Format
+## 8. 守门器评估格式
 
-Start with `# Entry Evaluation — G{1-5}: {name}`, include decision (PASS/FAIL/REWORK), confidence, verification rounds, evaluation basis.
+以 `# Entry Evaluation — G{1-5}: {name}` 开头,包含决策(PASS/FAIL/REWORK)、置信度、验证轮次、评估依据。
 
-## 9. Consistency Check 7 Issue Types
+## 9. 一致性检查 7 种问题类型
 
-| # | Type | Severity |
+| # | 类型 | 严重级别 |
 |---|------|----------|
 | 1 | IMPORT_PATH_INVALID | HIGH |
 | 2 | MODEL_FIELD_MISMATCH | CRITICAL |
@@ -105,9 +105,9 @@ Start with `# Entry Evaluation — G{1-5}: {name}`, include decision (PASS/FAIL/
 | 6 | MISSING_DEPENDENCY | MEDIUM |
 | 7 | ROUTE_PARAM_TYPE_MISMATCH | HIGH |
 
-## 10. Context Window Discipline
+## 10. 上下文窗口纪律
 
-- Fill rate < 40% (quality red line, not cost limit)
-- Sub-agent returns summary, don't keep full code in main context
-- Features with >5 files use explore sub-agent for isolation
-- Phase boundaries can consider compression (discard previous phase temporary exploration results)
+- 填充率 < 40%(质量红线,非成本限制)
+- 子 Agent 返回摘要,不要在主上下文中保留完整代码
+- 超过 5 个文件的 feature 使用 explore 子 Agent 进行隔离
+- 阶段边界可考虑压缩(丢弃上一阶段临时探索结果)

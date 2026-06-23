@@ -76,7 +76,7 @@
     }
   },
   "quality_gates": {
-    "_source": "Language-specific commands read from language_profiles[project.language]; quality_gates stores only cross-language common commands",
+    "_source": "语言相关命令从 language_profiles[project.language] 读取;quality_gates 仅存储跨语言通用命令",
     "security_scan_command": "python .claude/hooks/security-scan.py",
     "security_patterns": [
       "sk-[A-Za-z0-9]{20,}",
@@ -149,18 +149,18 @@
   "dependency_fallbacks": {
     "better-sqlite3": {
       "alternative": "sql.js",
-      "reason": "Node 24+ on Windows without VS Build Tools fails native compilation",
-      "detect": "npm install exits non-zero and stderr contains 'gyp ERR' or 'prebuild-install warn install No prebuilt binaries found'"
+      "reason": "Windows 上未安装 VS Build Tools 时,Node 24+ 原生编译会失败",
+      "detect": "npm install 以非零退出码结束,且 stderr 中包含 'gyp ERR' 或 'prebuild-install warn install No prebuilt binaries found'"
     },
     "sqlite3": {
       "alternative": "sql.js",
-      "reason": "Native compilation may fail on systems without build tools",
-      "detect": "npm install exits non-zero and stderr contains 'gyp ERR'"
+      "reason": "在缺少构建工具的系统上,原生编译可能会失败",
+      "detect": "npm install 以非零退出码结束,且 stderr 中包含 'gyp ERR'"
     },
     "node-gyp": {
       "alternative": "skip",
-      "reason": "Build dependency that may not be needed; if required, install Windows Build Tools",
-      "detect": "npm install exits non-zero and stderr contains 'gyp ERR' and 'node-gyp'"
+      "reason": "可能并不需要的构建依赖;若必需,请安装 Windows Build Tools",
+      "detect": "npm install 以非零退出码结束,且 stderr 中包含 'gyp ERR' 和 'node-gyp'"
     }
   },
   "environment": {

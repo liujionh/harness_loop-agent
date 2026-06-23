@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean stale Harness runtime markers without changing framework version."""
+"""清理过期的 Harness 运行时标记,不改变框架版本。"""
 import argparse
 import json
 from datetime import datetime, timezone
@@ -34,7 +34,7 @@ def clean_runtime_state(project_root: Path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Clean Harness runtime state")
+    parser = argparse.ArgumentParser(description="清理 Harness 运行时状态")
     parser.add_argument("--project-root", default=str(default_project_root()))
     args = parser.parse_args()
 

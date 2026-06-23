@@ -1,19 +1,19 @@
-"""generate-summary.py — Generate final summary.md
-Usage: python .claude/hooks/generate-summary.py <change-dir> <feature-ids> <review-verdict> <verify-verdict>
+"""generate-summary.py — 生成最终 summary.md
+用法: python .claude/hooks/generate-summary.py <change-dir> <feature-ids> <review-verdict> <verify-verdict>
 """
 import sys, os
 from datetime import datetime, timezone
 
 def stage_status(verdict):
     if verdict in ('APPROVED', 'PASS', 'true', 'yes'):
-        return 'Passed'
+        return '已通过'
     if verdict in ('NEEDS_CHANGES', 'FAIL', 'false', 'no'):
-        return 'Failed'
-    return 'Pending'
+        return '失败'
+    return '待处理'
 
 def main():
     if len(sys.argv) < 2:
-        print('Usage: generate-summary.py <change-dir> [feature-ids] [review-verdict] [verify-verdict]', file=sys.stderr)
+        print('用法: generate-summary.py <change-dir> [feature-ids] [review-verdict] [verify-verdict]', file=sys.stderr)
         sys.exit(1)
 
     change_dir = sys.argv[1]
@@ -22,14 +22,14 @@ def main():
     verify_verdict = sys.argv[4] if len(sys.argv) > 4 else 'PENDING'
 
     if not os.path.isdir(change_dir):
-        print(f'Error: Directory does not exist {change_dir}', file=sys.stderr)
+        print(f'错误: 目录不存在 {change_dir}', file=sys.stderr)
         sys.exit(1)
 
     summary_file = os.path.join(change_dir, 'summary.md')
     date_str = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
-    # Read project name
-    project_name = 'Unnamed'
+    # 读取项目名称
+    project_name = '未命名'
     spec_path = os.path.join(change_dir, 'analysis', 'spec.md')
     if os.path.isfile(spec_path):
         try:
@@ -47,32 +47,32 @@ def main():
     if feature_ids:
         for fid in feature_ids.split(','):
             if fid.strip():
-                features_list += f'- {fid.strip()} Passed\n'
+                features_list += f'- {fid.strip()} 已通过\n'
 
-    status = 'Completed' if verify_verdict == 'PASS' else 'In Progress'
+    status = '已完成' if verify_verdict == 'PASS' else '进行中'
 
     with open(summary_file, 'w', encoding='utf-8') as f:
-        f.write(f"""# Change Summary: {project_name}
+        f.write(f"""# 变更摘要: {project_name}
 
-## Basic Information
-- Type: {dir_type}
-- Last Updated: {date_str}
-- Status: {status}
+## 基本信息
+- 类型: {dir_type}
+- 最后更新: {date_str}
+- 状态: {status}
 
-## Stage Status
-| Stage | Status | Review Rounds | Notes |
+## 阶段状态
+| 阶段 | 状态 | 评审轮次 | 备注 |
 |-------|--------|---------------|-------|
-| Requirements Analysis | Passed | 1 round | - |
-| Coding Implementation | {'Passed' if os.path.isdir(os.path.join(change_dir, 'coding')) else 'Pending'} | - | - |
-| Review Check | {stage_status(review_verdict)} | 1 round | {review_verdict} |
-| Verification Pass | {stage_status(verify_verdict)} | - | {verify_verdict} |
-| Delivery Confirmation | Pending | - | Awaiting user |
+| 需求分析 | 已通过 | 1 轮 | - |
+| 编码实现 | {'已通过' if os.path.isdir(os.path.join(change_dir, 'coding')) else '待处理'} | - | - |
+| 评审检查 | {stage_status(review_verdict)} | 1 轮 | {review_verdict} |
+| 验证通过 | {stage_status(verify_verdict)} | - | {verify_verdict} |
+| 交付确认 | 待处理 | - | 等待用户 |
 
-## Features Involved
-{features_list if features_list else '(None)'}
+## 涉及功能
+{features_list if features_list else '(无)'}
 
-## Key Decisions
-(To be filled by harness-owner Agent during delivery stage)
+## 关键决策
+(由 harness-owner Agent 在交付阶段填写)
 """)
 
     print(summary_file)

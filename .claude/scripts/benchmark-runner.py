@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
 """
-benchmark-runner.py — Benchmark Regression Runner
+benchmark-runner.py — 基准测试回归运行器
 
-Verify integrity of existing project branches (reference benchmarks), or re-run autopilot and compare results.
+验证已有项目分支(参考基准测试)的完整性,或重新运行 autopilot 并比较结果。
 
-Usage:
-  # Verify existing benchmark reference branches still pass
+用法:
+  # 验证已有的基准测试参考分支仍然通过
   python .claude/scripts/benchmark-runner.py verify
 
-  # Verify specific benchmark
+  # 验证指定基准测试
   python .claude/scripts/benchmark-runner.py verify --benchmark todo-benchmark
 
-  # Output JSON
+  # 输出 JSON
   python .claude/scripts/benchmark-runner.py verify --json
 
-  # List all benchmarks
+  # 列出所有基准测试
   python .claude/scripts/benchmark-runner.py list
 
-  # Show historical trajectory stats
+  # 展示历史轨迹统计
   python .claude/scripts/benchmark-runner.py stats
 """
 import sys
@@ -37,7 +37,7 @@ from run_command import run_command
 
 
 def git_run(args, cwd=None):
-    """Run git command with UTF-8 encoding, return CompletedProcess."""
+    """以 UTF-8 编码运行 git 命令,返回 CompletedProcess。"""
     return subprocess.run(
         ["git"] + args,
         capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -46,7 +46,7 @@ def git_run(args, cwd=None):
 
 
 def load_benchmarks():
-    """Load all benchmark definitions."""
+    """加载所有基准测试定义。"""
     benchmarks = []
     if not BENCHMARKS_DIR.exists():
         return benchmarks
@@ -55,13 +55,13 @@ def load_benchmarks():
             with open(f, "r", encoding="utf-8") as fh:
                 benchmarks.append(json.load(fh))
         except json.JSONDecodeError as e:
-            print(f"[WARN] Invalid benchmark {f.name}: {e}")
+            print(f"[WARN] 无效的基准测试 {f.name}: {e}")
     return benchmarks
 
 
 def list_benchmarks(benchmarks):
-    """Print benchmark list."""
-    print(f"Benchmarks ({len(benchmarks)}):")
+    """打印基准测试列表。"""
+    print(f"基准测试(共 {len(benchmarks)} 个):")
     print("-" * 70)
     for b in benchmarks:
         name = b.get("name", "?")
@@ -71,13 +71,13 @@ def list_benchmarks(benchmarks):
         base = b.get("baseline", {})
         ft = base.get("features_total", "?")
         fc = base.get("features_passed", "?")
-        print(f"  {name:<25} [{lang:<10}] {ft} features | ref: {ref}")
+        print(f"  {name:<25} [{lang:<10}] {ft} 个功能 | 参考分支: {ref}")
         print(f"  {'':25} {desc}")
     print("-" * 70)
 
 
 def verify_branch(benchmark):
-    """Verify a benchmark's reference branch is still intact."""
+    """验证某个基准测试的参考分支是否仍然完整。"""
     name = benchmark.get("name")
     ref_branch = benchmark.get("reference_branch")
     baseline = benchmark.get("baseline", {})
@@ -89,46 +89,46 @@ def verify_branch(benchmark):
         "checks": [],
     }
 
-    # Check branch exists
+    # 检查分支是否存在
     check_branch = git_run(["rev-parse", "--verify", ref_branch])
     if check_branch.returncode != 0:
-        results["checks"].append({"check": "branch_exists", "status": "FAIL", "detail": f"branch {ref_branch} not found"})
+        results["checks"].append({"check": "branch_exists", "status": "FAIL", "detail": f"未找到分支 {ref_branch}"})
         return results
 
     results["checks"].append({"check": "branch_exists", "status": "PASS"})
 
-    # Check seed_branch validity (bugfix benchmarks only)
+    # 检查 seed_branch 有效性(仅用于缺陷修复类基准测试)
     seed_branch = benchmark.get("seed_branch", "")
     if seed_branch:
         check_seed = git_run(["rev-parse", "--verify", seed_branch])
         if check_seed.returncode != 0:
             results["checks"].append({
                 "check": "seed_branch_exists", "status": "FAIL",
-                "detail": f"seed branch {seed_branch} not found",
+                "detail": f"未找到 seed 分支 {seed_branch}",
             })
         else:
-            # Verify seed branch has failing tests (sanity check)
+            # 验证 seed 分支存在失败的测试(健全性检查)
             baseline = benchmark.get("baseline", {})
             seed_fails = baseline.get("seed_tests_failing", 0)
             if seed_fails > 0:
                 results["checks"].append({
                     "check": "seed_valid", "status": "PASS",
-                    "detail": f"seed {seed_branch} has {seed_fails} intentionally failing tests",
+                    "detail": f"seed {seed_branch} 有 {seed_fails} 个故意失败的测试",
                 })
     commit_hash = check_branch.stdout.strip()[:7]
 
-    # Check baseline commit is ancestor
+    # 检查基线 commit 是否为祖先
     baseline_commit = baseline.get("commit", "")
     if baseline_commit:
         check_ancestor = git_run(["merge-base", "--is-ancestor", baseline_commit, ref_branch])
         if check_ancestor.returncode == 0:
             results["checks"].append({"check": "baseline_ancestor", "status": "PASS",
-                                       "detail": f"{baseline_commit} is ancestor of {ref_branch}"})
+                                       "detail": f"{baseline_commit} 是 {ref_branch} 的祖先"})
         else:
             results["checks"].append({"check": "baseline_ancestor", "status": "WARN",
-                                       "detail": f"{baseline_commit} may not be ancestor"})
+                                       "detail": f"{baseline_commit} 可能不是祖先"})
 
-    # Check feature_list.json exists and features pass
+    # 检查 feature_list.json 是否存在且功能通过
     if verification.get("check_feature_list"):
         fl_blob = git_run(["ls-tree", "-r", ref_branch, "--", ".harness/feature_list.json"])
         if fl_blob.returncode == 0 and fl_blob.stdout.strip():
@@ -148,46 +148,46 @@ def verify_branch(benchmark):
                         results["checks"].append({
                             "check": "all_features_pass",
                             "status": "PASS" if all_pass else "FAIL",
-                            "detail": f"{passed}/{total} features passed",
+                            "detail": f"{passed}/{total} 个功能通过",
                         })
                     else:
                         results["checks"].append({
                             "check": "feature_list_exists",
                             "status": "PASS",
-                            "detail": f"{total} features, {passed} passed",
+                            "detail": f"共 {total} 个功能,{passed} 个通过",
                         })
 
                     if expected_total and total != expected_total:
                         results["checks"].append({
                             "check": "feature_count_match",
                             "status": "WARN",
-                            "detail": f"expected {expected_total}, got {total}",
+                            "detail": f"期望 {expected_total},实际 {total}",
                         })
                 except json.JSONDecodeError:
                     results["checks"].append({"check": "feature_list_parse", "status": "FAIL",
-                                               "detail": "invalid JSON"})
+                                               "detail": "无效的 JSON"})
             else:
                 results["checks"].append({"check": "feature_list_read", "status": "FAIL",
-                                           "detail": "cannot read blob"})
+                                           "detail": "无法读取 blob"})
         else:
             results["checks"].append({"check": "feature_list_exists", "status": "FAIL",
-                                       "detail": ".harness/feature_list.json not in branch"})
+                                       "detail": ".harness/feature_list.json 不在分支中"})
 
-    # Check diff size
+    # 检查 diff 大小
     max_kb = verification.get("check_diff_size_max_kb", 0)
     if max_kb:
         diff_stat = git_run(["diff", "--stat", f"master...{ref_branch}"])
         if diff_stat.returncode == 0:
             total_line = diff_stat.stdout.strip().split("\n")[-1] if diff_stat.stdout.strip() else ""
-            # Parse "X files changed, Y insertions(+), Z deletions(-)"
+            # 解析 "X files changed, Y insertions(+), Z deletions(-)"
             diff_kb = len(diff_stat.stdout.encode("utf-8")) / 1024
             results["checks"].append({
                 "check": "diff_size",
                 "status": "PASS" if diff_kb <= max_kb else "WARN",
-                "detail": f"diff ~{diff_kb:.1f}KB (max {max_kb}KB) | {total_line.strip()}",
+                "detail": f"diff ~{diff_kb:.1f}KB(上限 {max_kb}KB) | {total_line.strip()}",
             })
 
-    # Execute verification commands in a temporary worktree
+    # 在临时 worktree 中执行验证命令
     verify_commands = [
         ("build", verification.get("check_build", "")),
         ("typecheck", verification.get("check_typecheck", "")),
@@ -200,7 +200,7 @@ def verify_branch(benchmark):
         worktree_dir = None
         try:
             worktree_dir = tempfile.mkdtemp(prefix="harness-bench-")
-            # Create worktree
+            # 创建 worktree
             wt_result = subprocess.run(
                 ["git", "worktree", "add", "--detach", worktree_dir, ref_branch],
                 capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -209,10 +209,10 @@ def verify_branch(benchmark):
             if wt_result.returncode != 0:
                 results["checks"].append({
                     "check": "worktree_setup", "status": "FAIL",
-                    "detail": f"git worktree add failed: {wt_result.stderr.strip()[:200]}",
+                    "detail": f"git worktree add 失败: {wt_result.stderr.strip()[:200]}",
                 })
             else:
-                # Install dependencies if needed
+                # 如有需要则安装依赖
                 setup_cmd = verification.get("setup_commands", verification.get("setup_command", ""))
                 setup_ok = True
                 if setup_cmd:
@@ -221,11 +221,11 @@ def verify_branch(benchmark):
                         setup_ok = False
                         results["checks"].append({
                             "check": "setup", "status": "FAIL",
-                            "detail": f"setup failed: {(err or out).strip()[:200]}",
+                            "detail": f"setup 失败: {(err or out).strip()[:200]}",
                         })
 
                 if setup_ok:
-                    # Build env with benchmark-specific overrides
+                    # 构建带基准测试专属覆盖的环境变量
                     verify_env = os.environ.copy()
                     for k, v in verification.get("env", {}).items():
                         verify_env[k] = str(v)
@@ -241,7 +241,7 @@ def verify_branch(benchmark):
                             "detail": detail,
                         })
         finally:
-            # Clean up worktree
+            # 清理 worktree
             if worktree_dir and os.path.exists(worktree_dir):
                 shutil.rmtree(worktree_dir, ignore_errors=True)
                 subprocess.run(
@@ -253,7 +253,7 @@ def verify_branch(benchmark):
 
 
 def run_verify(benchmarks, json_output=False):
-    """Run verification for benchmarks."""
+    """对基准测试运行验证。"""
     all_results = []
     failures = 0
 
@@ -262,7 +262,7 @@ def run_verify(benchmarks, json_output=False):
         result = verify_branch(b)
         all_results.append(result)
 
-        # Determine overall status from checks (always, not just in display mode)
+        # 根据各项检查判定总体状态(始终判定,而非仅用于展示模式)
         check_results = result.get("checks", [])
         overall = "PASS" if all(c["status"] in ("PASS", "WARN") for c in check_results) else "FAIL"
         if overall == "FAIL":
@@ -272,7 +272,7 @@ def run_verify(benchmarks, json_output=False):
             pass_count = sum(1 for c in check_results if c["status"] == "PASS")
             total_count = len(check_results)
             icon = "PASS" if overall == "PASS" else "FAIL"
-            print(f"\n  {name}: {icon} ({pass_count}/{total_count} checks)")
+            print(f"\n  {name}: {icon} ({pass_count}/{total_count} 项检查)")
             for c in check_results:
                 ci = "ok" if c["status"] == "PASS" else c["status"][:4].lower()
                 detail = c.get("detail", "").encode("ascii", errors="replace").decode("ascii")
@@ -287,30 +287,30 @@ def run_verify(benchmarks, json_output=False):
     else:
         print(f"\n{'='*50}")
         if failures == 0:
-            print(f"All {len(benchmarks)} benchmarks PASS")
+            print(f"全部 {len(benchmarks)} 个基准测试 PASS")
         else:
-            print(f"{failures}/{len(benchmarks)} benchmarks FAIL")
+            print(f"{failures}/{len(benchmarks)} 个基准测试 FAIL")
 
     return failures
 
 
 def run_stats():
-    """Show trajectory stats."""
+    """展示轨迹统计。"""
     from trajectory import stats_trajectories
     stats_trajectories(str(TRAJECTORIES_DIR))
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Harness Benchmark Runner")
+    parser = argparse.ArgumentParser(description="Harness 基准测试运行器")
     sub = parser.add_subparsers(dest="cmd")
 
-    list_p = sub.add_parser("list", help="List available benchmarks")
+    list_p = sub.add_parser("list", help="列出可用的基准测试")
 
-    verify_p = sub.add_parser("verify", help="Verify benchmark reference branches")
-    verify_p.add_argument("--benchmark", type=str, help="Specific benchmark to verify")
-    verify_p.add_argument("--json", action="store_true", help="Output as JSON")
+    verify_p = sub.add_parser("verify", help="验证基准测试的参考分支")
+    verify_p.add_argument("--benchmark", type=str, help="指定要验证的基准测试")
+    verify_p.add_argument("--json", action="store_true", help="以 JSON 输出")
 
-    stats_p = sub.add_parser("stats", help="Show trajectory statistics")
+    stats_p = sub.add_parser("stats", help="展示轨迹统计信息")
 
     args = parser.parse_args()
 
@@ -322,7 +322,7 @@ def main():
         if args.benchmark:
             benchmarks = [b for b in benchmarks if b.get("name") == args.benchmark]
             if not benchmarks:
-                print(f"Benchmark not found: {args.benchmark}")
+                print(f"未找到基准测试: {args.benchmark}")
                 sys.exit(1)
         failures = run_verify(benchmarks, json_output=args.json)
         sys.exit(failures)

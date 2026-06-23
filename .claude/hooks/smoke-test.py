@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-Smoke Test — Runtime end-to-end smoke test (default template)
+冒烟测试 — 运行时端到端冒烟测试(默认模板)
 
-Starts the backend dev server, sequentially calls health/register/login/CRUD endpoints,
-verifying the complete user flow works. Exit code 0 = all pass, 1 = failure.
+启动后端开发服务器, 依次调用 health/register/login/CRUD 接口,
+验证完整的用户流程能正常工作。退出码 0 = 全部通过, 1 = 失败。
 
-Note: This is a default template with hardcoded /api/auth/* and /api/todos endpoints.
-Real projects should modify this script based on actual API paths, or override via configuration.
-This gate is optional; SKIP does not block delivery when missing.
+注意: 这是默认模板, 硬编码了 /api/auth/* 与 /api/todos 接口。
+真实项目应根据实际 API 路径修改本脚本, 或通过配置覆盖。
+此门禁为可选项; 缺失时 SKIP 不会阻塞交付。
 
-Usage: python .claude/hooks/smoke-test.py [--port PORT] [--timeout SECONDS]
+用法: python .claude/hooks/smoke-test.py [--port PORT] [--timeout SECONDS]
 """
 
 import json
@@ -74,7 +74,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)
-    parser.add_argument("--no-start", action="store_true", help="Server already running")
+    parser.add_argument("--no-start", action="store_true", help="服务器已在运行")
     args = parser.parse_args()
 
     port = args.port
@@ -83,10 +83,10 @@ def main():
 
     if not args.no_start:
         if not has_npm_script(project_dir, "dev:api"):
-            print("[smoke] SKIP: package.json has no dev:api script for the default smoke profile")
+            print("[smoke] SKIP: package.json 没有 dev:api 脚本供默认冒烟模板使用")
             sys.exit(0)
 
-        print(f"[smoke] Starting server on port {port}...")
+        print(f"[smoke] 正在端口 {port} 上启动服务器...")
         env = os.environ.copy()
         env.setdefault("JWT_SECRET", os.urandom(32).hex())
         env.setdefault("BCRYPT_SALT_ROUNDS", "4")
@@ -103,85 +103,85 @@ def main():
         )
 
         if not wait_for_server(port, args.timeout):
-            print("[smoke] FAIL: Server did not start within timeout")
+            print("[smoke] FAIL: 服务器未在超时时间内启动")
             if server_proc:
                 server_proc.terminate()
             sys.exit(1)
-        print("[smoke] Server ready")
+        print("[smoke] 服务器就绪")
     else:
         if not wait_for_server(port, 5):
-            print("[smoke] FAIL: Server not responding")
+            print("[smoke] FAIL: 服务器无响应")
             sys.exit(1)
 
     errors = []
 
     try:
-        # 1. Health check
+        # 1. 健康检查
         code, data = req("GET", "/health", port=port)
         if code != 200 or not data.get("success"):
-            errors.append(f"Health check: expected 200+success, got {code}")
+            errors.append(f"健康检查: 期望 200+success, 实际 {code}")
         else:
             print(f"[smoke] PASS: /health -> {code}")
 
-        # 2. Register
+        # 2. 注册
         code, data = req("POST", "/api/auth/register", {
             "email": f"smoke@test.com",
             "password": "SmokeTest123!",
             "name": "Smoke Tester"
         }, port=port)
         if code != 201:
-            errors.append(f"Register: expected 201, got {code} - {data}")
+            errors.append(f"注册: 期望 201, 实际 {code} - {data}")
         elif data.get("data", {}).get("password_hash") is not None:
-            errors.append("Register: password_hash leaked in response")
+            errors.append("注册: 响应中泄露了 password_hash")
         else:
             print(f"[smoke] PASS: register -> {code}")
 
-        # 3. Login
+        # 3. 登录
         code, data = req("POST", "/api/auth/login", {
             "email": "smoke@test.com",
             "password": "SmokeTest123!"
         }, port=port)
         token = data.get("data", {}).get("token")
         if code != 200 or not token:
-            errors.append(f"Login: expected 200+token, got {code}")
+            errors.append(f"登录: 期望 200+token, 实际 {code}")
         else:
             print(f"[smoke] PASS: login -> {code}")
 
-        # 4. Create TODO
+        # 4. 创建 TODO
         if token:
             code, data = req("POST", "/api/todos", {
                 "title": "Smoke test TODO"
             }, headers={"Authorization": f"Bearer {token}"}, port=port)
             todo_id = data.get("data", {}).get("id")
             if code != 201:
-                errors.append(f"Create TODO: expected 201, got {code} - {data}")
+                errors.append(f"创建 TODO: 期望 201, 实际 {code} - {data}")
             else:
                 print(f"[smoke] PASS: create todo -> {code}")
 
-            # 5. List TODOs
+            # 5. 列出 TODO
             code, data = req("GET", "/api/todos",
                 headers={"Authorization": f"Bearer {token}"}, port=port)
             if code != 200:
-                errors.append(f"List TODOs: expected 200, got {code}")
+                errors.append(f"列出 TODO: 期望 200, 实际 {code}")
             elif not isinstance(data.get("data"), list):
-                errors.append(f"List TODOs: data is not a list")
+                errors.append(f"列出 TODO: data 不是列表")
             elif data.get("meta", {}).get("total", 0) < 1:
-                errors.append("List TODOs: meta.total < 1")
+                errors.append("列出 TODO: meta.total < 1")
             else:
                 print(f"[smoke] PASS: list todos -> {code}")
 
-            # 6. Auth required
+            # 6. 鉴权要求
             code, _ = req("GET", "/api/todos", port=port)
             if code != 401:
-                errors.append(f"Auth required: expected 401, got {code}")
+                errors.append(f"鉴权要求: 期望 401, 实际 {code}")
             else:
                 print(f"[smoke] PASS: unauth blocked -> {code}")
 
     finally:
         if server_proc:
-            print("[smoke] Stopping server...")
+            print("[smoke] 正在停止服务器...")
             if os.name == 'nt':
-                # Windows: terminate() does not kill child process tree, use taskkill
+                # Windows: terminate() 不会杀死子进程树, 使用 taskkill
                 try:
                     subprocess.run(['taskkill', '/F', '/T', '/PID', str(server_proc.pid)],
                                    capture_output=True, timeout=5)
@@ -195,7 +195,7 @@ def main():
                 server_proc.kill()
 
     if errors:
-        print(f"\n[smoke] FAIL: {len(errors)} error(s):")
+        print(f"\n[smoke] FAIL: {len(errors)} 个错误:")
         for e in errors:
             print(f"  - {e}")
         sys.exit(1)
