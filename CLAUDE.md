@@ -34,7 +34,6 @@ Harness 工程系统 v1.3 —— 为 Claude Code 构建的多 Agent 编码流水
 | `/harness-resume [--latest]` | 恢复会话 |
 | `/harness-autopilot [project description]` | 全自动执行,无需人工介入 |
 | `/harness-self-test` | Harness 框架自检(6 阶段机械化验证,可执行脚本版) |
-| `/harness-daily-triage` | 每日分诊(只读):读取状态、分析问题、给建议、写回 STATE.md(不修改源码、不调用 autopilot) |
 
 ### 状态文件
 | 文件 | 描述 |
@@ -44,10 +43,7 @@ Harness 工程系统 v1.3 —— 为 Claude Code 构建的多 Agent 编码流水
 | .harness/config/harness.json | 质量门禁、流水线参数、autopilot 配置 |
 | .harness/shared_dependencies.md | 跨功能共享契约(类型定义、API 契约) |
 | .harness/repomap.md | ~~已移除~~ repomap 功能由 shared_dependencies.md + consistency-check.py 取代 |
-| STATE.md(项目根) | 每日分诊状态:当前阶段、High Priority、Watch List、是否需人工介入(运行时,已 gitignore) |
-| daily-triage-log.md(项目根) | 每日分诊追加日志:每轮 Read/Observed/Decided/Suggested Next/Wrote Back(运行时,已 gitignore) |
 | CONTINUE.md(项目根) | 会话级交接笔记:Claude 每次会话开始读、结束前更新(运行时,已 gitignore) |
-| patterns/daily-triage.md | 每日分诊模式说明:Phase 1 report-only 边界、人工介入点、失败模式 |
 
 ### 脚本(v1.3 新增)
 | 脚本 | 描述 |
@@ -133,10 +129,6 @@ Phase 6: Delivery Confirmation ← Phase 5: Verification Pass ← Phase 4: Revie
 4. "已完成步骤"保留最近 1-3 条,旧的可以删
 
 **不更新 CONTINUE.md = 下次会话 Claude 不知道接着干什么**。
-
-与 STATE.md 的区别(避免混淆):
-- `STATE.md` = 项目客观状态(由 `/harness-daily-triage` 命令写,覆盖式) — 回答"项目到哪一步了"
-- `CONTINUE.md` = 会话级交接笔记(由 Claude 主动更新,覆盖式) — 回答"上次 Claude 干到哪个动作、下次从哪继续"
 
 ## 编码规范
 1. 编码前先思考
