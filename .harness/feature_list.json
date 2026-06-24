@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "project": {
+    "name": "loop-test-demo",
+    "language": "typescript",
+    "framework": "express",
+    "_note": "测试数据,用于验证 .harness/loop.md daily-triage 的非 no-op 流程。可随时删除。"
+  },
+  "features": [
+    {
+      "id": "F001",
+      "description": "用户登录接口(含密码哈希)",
+      "passes": false,
+      "notes": "",
+      "depends_on": [],
+      "updated_at": "2026-06-15T00:00:00Z",
+      "test_steps": [
+        "POST /api/login 返回 200 + JWT",
+        "密码使用 bcrypt(cost=12)哈希"
+      ]
+    },
+    {
+      "id": "F002",
+      "description": "项目脚手架(package.json + tsconfig)",
+      "passes": true,
+      "notes": "完成",
+      "depends_on": [],
+      "updated_at": "2026-06-23T00:00:00Z",
+      "test_steps": []
+    },
+    {
+      "id": "F003",
+      "description": ".harness/test-typo.md typo 修复",
+      "passes": true,
+      "notes": "fixed by daily-triage loop at 2026-06-24T07:50:00Z",
+      "depends_on": [],
+      "updated_at": "2026-06-24T07:50:00Z",
+      "test_steps": [
+        ".harness/test-typo.md 第 5 行 'peformance' 改为 'performance'"
+      ]
+    },
+    {
+      "id": "F-LOOP-ESCALATED-001",
+      "description": "[LOOP-ESCALATED] F001: 用户登录接口涉及密码哈希,触发 auth-changes gate",
+      "passes": false,
+      "notes": "suggested_action=manual /harness-analyze; source_pattern=daily-triage; readiness_score=34",
+      "depends_on": [],
+      "updated_at": "2026-06-24T07:50:00Z",
+      "test_steps": []
+    }
+  ]
+}

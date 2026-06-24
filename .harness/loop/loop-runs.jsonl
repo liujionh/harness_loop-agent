@@ -1,0 +1,2 @@
+{"run_id":"2026-06-24T07:43:23Z","pattern":"daily-triage","duration_s":38,"items_found":0,"actions_taken":0,"escalations":0,"tokens_estimate":4200,"readiness_score":100,"outcome":"no-op","trigger_source":"manual"}
+{"run_id":"2026-06-24T07:54:01Z","pattern":"daily-triage","duration_s":240,"items_found":2,"actions_taken":1,"escalations":1,"tokens_estimate":18600,"readiness_score":68,"outcome":"fix-proposed","trigger_source":"manual"}
