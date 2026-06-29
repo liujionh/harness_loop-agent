@@ -30,6 +30,9 @@ web/.next/
 .harness/failure-log.jsonl
 .harness/trajectories/*.jsonl
 
+# Open Code Review output
+.harness/outputs/*.json
+
 # Session continuity note (Claude updates every session)
 CONTINUE.md
 

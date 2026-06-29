@@ -1,0 +1,8 @@
+# Open Code Review 输出目录
+
+此目录存储 OCR 工具的运行结果：
+
+- `open_code_review_result.json` - 原始输出 (stdout, stderr, returncode, duration)
+- `open_code_review_summary.json` - 标准摘要 (问题统计、严重级别分布)
+
+**注意**: 此目录下的文件应在 .gitignore 中忽略，不提交到版本控制。

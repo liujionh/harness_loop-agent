@@ -182,5 +182,36 @@
     "node_version_check": true,
     "registry_check": true,
     "native_build_check": true
+  },
+  "opencodereview": {
+    "enabled": false,
+    "integration_mode": "replace",
+    "command": "ocr",
+    "config": {
+      "model": "claude-opus-4-7",
+      "provider": "anthropic",
+      "timeout": 600,
+      "audience": "agent"
+    },
+    "rules": {
+      "project_rules": ".harness/opencodereview/rule.json",
+      "user_rules": "~/.opencodereview/rule.json"
+    },
+    "reflection": {
+      "enabled": false,
+      "model": "qwen3-8b",
+      "threshold": 0.6
+    },
+    "advanced": {
+      "file_bundling": false,
+      "plan_stage_threshold": 500,
+      "token_budget": {
+        "max_tokens": 1000000,
+        "compression_threshold_1": 0.6,
+        "compression_threshold_2": 0.8
+      }
+    },
+    "fallback_to_reviewer": true,
+    "version": "1.0.0"
   }
 }
