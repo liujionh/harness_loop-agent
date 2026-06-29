@@ -24,6 +24,7 @@ Usage:
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -73,13 +74,29 @@ def is_git_repo() -> bool:
         return False
 
 
+def get_ocr_command() -> str:
+    """获取 OCR 可执行命令"""
+    # 优先尝试 'ocr' 命令
+    if subprocess.run(["ocr", "--version"], capture_output=True, timeout=2).returncode == 0:
+        return "ocr"
+
+    # Windows 上尝试使用 node ocr.js
+    npm_prefix = os.path.join(os.path.expanduser("~"), "AppData", "Roaming", "npm", "node_modules", "@alibaba-group", "open-code-review", "bin", "ocr.js")
+    if os.path.exists(npm_prefix):
+        return f"node {npm_prefix}"
+
+    return "ocr"  # 默认，假设已在 PATH 中
+
+
 def check_ocr_cli() -> bool:
     """检查 OCR CLI 是否安装"""
     try:
+        ocr_cmd = get_ocr_command().split()[0]  # 获取命令部分
         result = subprocess.run(
-            ["ocr", "--version"],
+            [ocr_cmd, "--version"],
             capture_output=True,
-            timeout=5
+            timeout=5,
+            shell=True
         )
         return result.returncode == 0
     except (FileNotFoundError, subprocess.TimeoutExpired):
@@ -100,7 +117,15 @@ def build_ocr_command(
 ) -> List[str]:
     """构建 OCR CLI 命令"""
 
-    cmd = ["ocr", "review"]
+    # 获取 OCR 基础命令
+    ocr_base = get_ocr_command()
+
+    # 如果是包含空格的命令（如 "node C:\...\ocr.js"），需要拆分
+    if " " in ocr_base:
+        cmd_parts = ocr_base.split()
+        cmd = cmd_parts + ["review"]
+    else:
+        cmd = [ocr_base, "review"]
 
     # 优先：单个提交
     if commit:
@@ -124,12 +149,18 @@ def run_ocr_command(cmd: List[str], timeout: int) -> subprocess.CompletedProcess
     """运行 OCR CLI 命令"""
     try:
         start_time = time.time()
+
+        # 如果命令是多部分（如 ["node", "C:\...\ocr.js", "review", ...]）
+        # 使用 shell=True 来确保正确执行
+        command_str = " ".join(cmd)
+
         result = subprocess.run(
-            cmd,
+            command_str,
             capture_output=True,
             text=True,
             encoding="utf-8",
-            timeout=timeout
+            timeout=timeout,
+            shell=True
         )
         duration = time.time() - start_time
         result.duration = duration
@@ -215,7 +246,7 @@ def generate_summary(
     with open(SUMMARY_FILE, "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2, ensure_ascii=False)
 
-    print(f"✅ Summary: {SUMMARY_FILE}")
+    print(f"[OK] Summary: {SUMMARY_FILE}")
 
 
 def save_raw_result(
@@ -241,7 +272,7 @@ def save_raw_result(
     with open(RESULT_FILE, "w", encoding="utf-8") as f:
         json.dump(raw_output, f, indent=2, ensure_ascii=False)
 
-    print(f"✅ Result: {RESULT_FILE}")
+    print(f"[OK] Result: {RESULT_FILE}")
 
 
 def main():
@@ -278,9 +309,9 @@ def main():
     args = parser.parse_args()
 
     # 1. 检查 Git 仓库
-    print("🔍 Checking Git repository...")
+    print("Checking Git repository...")
     if not is_git_repo():
-        print("❌ Not a Git repository")
+        print("[ERROR] Not a Git repository")
         generate_summary(
             status="no_git",
             parse_ok=False,
@@ -292,12 +323,12 @@ def main():
             error="Not a Git repository"
         )
         sys.exit(1)
-    print("✅ Git repository found")
+    print("[OK] Git repository found")
 
     # 2. 检查 OCR CLI
-    print("🔍 Checking OCR CLI...")
+    print("[CHECK] Checking OCR CLI...")
     if not check_ocr_cli():
-        print("❌ OCR CLI not found")
+        print("[ERROR] OCR CLI not found")
         print("   Install with: npm install -g @alibaba-group/open-code-review")
         generate_summary(
             status="no_ocr",
@@ -310,12 +341,12 @@ def main():
             error="OCR CLI not found"
         )
         sys.exit(1)
-    print("✅ OCR CLI found")
+    print("[OK] OCR CLI found")
 
     # 3. 检查规则文件
-    print(f"🔍 Checking rule file: {args.rule_file}")
+    print(f"[CHECK] Checking rule file: {args.rule_file}")
     if not check_rule_file(args.rule_file):
-        print(f"⚠️ Rule file not found: {args.rule_file}")
+        print(f"[WARN] Rule file not found: {args.rule_file}")
         print("   Using OCR built-in rules")
         args.rule_file = ""
 
@@ -338,7 +369,7 @@ def main():
     try:
         result = run_ocr_command(cmd, args.timeout)
     except Exception as e:
-        print(f"❌ Error running OCR: {e}")
+        print(f"[ERROR] Error running OCR: {e}")
         generate_summary(
             status="error",
             parse_ok=False,
@@ -362,7 +393,7 @@ def main():
     )
 
     # 7. 解析并生成摘要
-    print("\n🔍 Parsing OCR output...")
+    print("\n[CHECK] Parsing OCR output...")
 
     # 超时处理
     if result.returncode == -1 and "timeout" in result.stderr:
@@ -398,7 +429,7 @@ def main():
             if file_path:
                 files_with_issues.add(file_path)
 
-        print(f"✅ Parsed {len(issues)} issues")
+        print(f"[OK] Parsed {len(issues)} issues")
 
         # 确定状态
         if result.returncode == 0:
@@ -421,7 +452,7 @@ def main():
         )
 
     else:
-        print("⚠️ No stdout from OCR")
+        print("[WARN] No stdout from OCR")
         generate_summary(
             status="no_output",
             parse_ok=False,
@@ -437,9 +468,9 @@ def main():
     # 8. 最终状态
     print("\n" + "=" * 50)
     if result.returncode == 0:
-        print("✅ Open Code Review completed successfully")
+        print("[OK] Open Code Review completed successfully")
     else:
-        print(f"⚠️ Open Code Review completed with code {result.returncode}")
+        print(f"[WARN] Open Code Review completed with code {result.returncode}")
     print("=" * 50)
 
     return result.returncode
