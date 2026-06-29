@@ -30,6 +30,10 @@ web/.next/
 .harness/failure-log.jsonl
 .harness/trajectories/*.jsonl
 
+# Open Code Review generated outputs
+.harness/outputs/*.json
+!.harness/outputs/.gitkeep
+
 # Open Code Review output
 .harness/outputs/*.json
 

@@ -3,11 +3,23 @@
 
 调用阿里 Open Code Review CLI 工具，并标准化输出格式。
 
+核心原则：
+- 调用稳定：所有异常场景都能处理
+- 输出稳定：无论成功失败都有 summary
+- 失败可见：错误信息清晰可追踪
+
 Usage:
-    python .harness/tools/open_code_review_runner.py \\
-        --from main \\
-        --to HEAD \\
-        --rule .harness/rules/open_code_review_rule.json
+    # 默认：审查当前工作区变更
+    python .harness/tools/open_code_review_runner.py
+
+    # 审查指定范围
+    python .harness/tools/open_code_review_runner.py --from main --to HEAD
+
+    # 审查单个提交
+    python .harness/tools/open_code_review_runner.py --commit abc123
+
+    # 自定义规则和超时
+    python .harness/tools/open_code_review_runner.py --rule custom.json --timeout 600
 """
 
 import argparse
@@ -17,7 +29,48 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List
+
+
+# 支持的 OCR 输出字段（按优先级）
+ISSUE_FIELDS = ["comments", "findings", "issues", "reviews", "results"]
+
+# Severity 统一映射
+SEVERITY_MAP = {
+    "CRITICAL": "CRITICAL",
+    "HIGH": "CRITICAL",      # 统一为 CRITICAL
+    "MEDIUM": "HIGH",        # 统一为 HIGH
+    "LOW": "MEDIUM",         # 统一为 MEDIUM
+    "INFO": "LOW",           # 统一为 LOW
+    "UNKNOWN": "UNKNOWN",
+    "WARNING": "MEDIUM",     # 兼容 WARNING
+    "ERROR": "HIGH",         # 兼容 ERROR
+    "FATAL": "CRITICAL"      # 兼容 FATAL
+}
+
+# 默认配置
+DEFAULT_TIMEOUT = 300  # 秒
+DEFAULT_RULE_FILE = ".harness/rules/open_code_review_rule.json"
+OUTPUT_DIR = Path(".harness/outputs")
+RESULT_FILE = OUTPUT_DIR / "open_code_review_result.json"
+SUMMARY_FILE = OUTPUT_DIR / "open_code_review_summary.json"
+
+
+def is_git_repo() -> bool:
+    """检查是否在 Git 仓库中"""
+    git_dir = Path(".git")
+    if git_dir.exists():
+        return True
+
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--git-head"],
+            capture_output=True,
+            timeout=2
+        )
+        return result.returncode == 0
+    except (subprocess.TimeoutExpired, FileNotFoundError):
+        return False
 
 
 def check_ocr_cli() -> bool:
@@ -26,7 +79,6 @@ def check_ocr_cli() -> bool:
         result = subprocess.run(
             ["ocr", "--version"],
             capture_output=True,
-            text=True,
             timeout=5
         )
         return result.returncode == 0
@@ -34,121 +86,162 @@ def check_ocr_cli() -> bool:
         return False
 
 
-def run_ocr_command(
-    from_ref: str,
-    to_ref: str,
-    rule_file: str,
+def check_rule_file(rule_file: str) -> bool:
+    """检查规则文件是否存在"""
+    return Path(rule_file).exists()
+
+
+def build_ocr_command(
+    from_ref: str = None,
+    to_ref: str = None,
+    commit: str = None,
+    rule_file: str = DEFAULT_RULE_FILE,
     format_type: str = "json"
-) -> subprocess.CompletedProcess:
+) -> List[str]:
+    """构建 OCR CLI 命令"""
+
+    cmd = ["ocr", "review"]
+
+    # 优先：单个提交
+    if commit:
+        cmd.extend(["--commit", commit])
+    # 其次：范围审查
+    elif from_ref and to_ref:
+        cmd.extend(["--from", from_ref, "--to", to_ref])
+    # 默认：审查工作区（不传范围参数）
+
+    # 规则文件
+    if rule_file and Path(rule_file).exists():
+        cmd.extend(["--rule", rule_file])
+
+    # 输出格式
+    cmd.extend(["--format", format_type])
+
+    return cmd
+
+
+def run_ocr_command(cmd: List[str], timeout: int) -> subprocess.CompletedProcess:
     """运行 OCR CLI 命令"""
-    cmd = [
-        "ocr",
-        "review",
-        "--from", from_ref,
-        "--to", to_ref,
-        "--rule", rule_file,
-        "--format", format_type
-    ]
+    try:
+        start_time = time.time()
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=timeout
+        )
+        duration = time.time() - start_time
+        result.duration = duration
+        return result
+    except subprocess.TimeoutExpired as e:
+        # 创建超时结果
+        result = subprocess.CompletedProcess(
+            args=cmd,
+            returncode=-1,
+            stdout="",
+            stderr=f"Command timed out after {timeout} seconds"
+        )
+        result.duration = timeout
+        return result
 
-    print(f"🔍 Running: {' '.join(cmd)}")
 
-    start_time = time.time()
-    result = subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        encoding="utf-8"
-    )
-    duration = time.time() - start_time
-
-    # 添加 duration 到 result 对象
-    result.duration = duration
-    return result
+def normalize_severity(severity: str) -> str:
+    """统一 severity 为标准 5 级"""
+    return SEVERITY_MAP.get(severity, "UNKNOWN")
 
 
-def save_raw_output(
-    result: subprocess.CompletedProcess,
+def parse_ocr_output(stdout: str) -> Dict[str, Any]:
+    """解析 OCR JSON 输出，支持多种格式"""
+    try:
+        ocr_data = json.loads(stdout)
+
+        # 处理 list 输出
+        if isinstance(ocr_data, list):
+            return {"issues": ocr_data}
+
+        # 处理 dict 输出
+        if isinstance(ocr_data, dict):
+            # 检查各个可能的字段
+            for field in ISSUE_FIELDS:
+                if field in ocr_data:
+                    return {"issues": ocr_data[field], "raw": ocr_data}
+
+        # 未找到标准字段，返回空
+        return {"issues": [], "raw": ocr_data}
+
+    except json.JSONDecodeError as e:
+        return {"error": str(e), "issues": []}
+
+
+def generate_summary(
+    status: str,
+    parse_ok: bool,
+    returncode: int,
+    duration_sec: float,
+    total_issues: int,
+    by_severity: Dict[str, int],
+    files_with_issues: List[str],
+    error: str = None,
+    command: str = ""
+) -> None:
+    """生成标准摘要到 summary.json"""
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    summary = {
+        "tool": "open-code-review",
+        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "status": status,
+        "parse_ok": parse_ok,
+        "returncode": returncode,
+        "duration_sec": round(duration_sec, 2),
+        "total_issues": total_issues,
+        "by_severity": {
+            "CRITICAL": by_severity.get("CRITICAL", 0),
+            "HIGH": by_severity.get("HIGH", 0),
+            "MEDIUM": by_severity.get("MEDIUM", 0),
+            "LOW": by_severity.get("LOW", 0),
+            "UNKNOWN": by_severity.get("UNKNOWN", 0)
+        },
+        "files_with_issues": sorted(files_with_issues),
+        "result_file": str(RESULT_FILE),
+        "error": error
+    }
+
+    if command:
+        summary["command"] = command
+
+    with open(SUMMARY_FILE, "w", encoding="utf-8") as f:
+        json.dump(summary, f, indent=2, ensure_ascii=False)
+
+    print(f"✅ Summary: {SUMMARY_FILE}")
+
+
+def save_raw_result(
     command: str,
-    output_path: Path
+    returncode: int,
+    duration_sec: float,
+    stdout: str,
+    stderr: str
 ) -> None:
     """保存原始输出到 result.json"""
-    output_dir = output_path.parent
-    output_dir.mkdir(parents=True, exist_ok=True)
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     raw_output = {
         "timestamp": datetime.utcnow().isoformat() + "Z",
         "command": command,
-        "returncode": result.returncode,
-        "duration": round(getattr(result, "duration", 0), 2),
-        "stdout": result.stdout,
-        "stderr": result.stderr
+        "returncode": returncode,
+        "duration_sec": round(duration_sec, 2),
+        "stdout": stdout,
+        "stderr": stderr
     }
 
-    with open(output_path, "w", encoding="utf-8") as f:
+    with open(RESULT_FILE, "w", encoding="utf-8") as f:
         json.dump(raw_output, f, indent=2, ensure_ascii=False)
 
-    print(f"✅ Raw output saved to: {output_path}")
-
-
-def parse_ocr_output(stdout: str) -> Dict[str, Any]:
-    """解析 OCR JSON 输出"""
-    try:
-        return json.loads(stdout)
-    except json.JSONDecodeError as e:
-        print(f"⚠️ Failed to parse OCR JSON output: {e}")
-        return {
-            "comments": [],
-            "error": str(e)
-        }
-
-
-def generate_summary(
-    ocr_data: Dict[str, Any],
-    output_path: Path
-) -> None:
-    """生成标准摘要到 summary.json"""
-    output_dir = output_path.parent
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    comments = ocr_data.get("comments", [])
-    findings = ocr_data.get("findings", [])
-
-    # 兼容两种结构
-    issues = comments if comments else findings
-
-    # 统计严重级别
-    severity_counts = {"HIGH": 0, "MEDIUM": 0, "LOW": 0, "INFO": 0}
-    files_with_issues = set()
-    rules_triggered = set()
-
-    for issue in issues:
-        severity = issue.get("severity", "INFO").upper()
-        if severity in severity_counts:
-            severity_counts[severity] += 1
-
-        file_path = issue.get("file", "")
-        if file_path:
-            files_with_issues.add(file_path)
-
-        rule_name = issue.get("rule_name", issue.get("rule", ""))
-        if rule_name:
-            rules_triggered.add(rule_name)
-
-    summary = {
-        "timestamp": datetime.utcnow().isoformat() + "Z",
-        "total_issues": len(issues),
-        "by_severity": severity_counts,
-        "files_with_issues": sorted(list(files_with_issues)),
-        "rules_triggered": sorted(list(rules_triggered)),
-        "has_critical": severity_counts.get("HIGH", 0) > 0
-    }
-
-    with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(summary, f, indent=2, ensure_ascii=False)
-
-    print(f"✅ Summary saved to: {output_path}")
-    print(f"   Total issues: {summary['total_issues']}")
-    print(f"   HIGH: {severity_counts['HIGH']}, MEDIUM: {severity_counts['MEDIUM']}, LOW: {severity_counts['LOW']}")
+    print(f"✅ Result: {RESULT_FILE}")
 
 
 def main():
@@ -157,106 +250,196 @@ def main():
     )
     parser.add_argument(
         "--from",
-        default="main",
         dest="from_ref",
-        help="起始引用 (默认: main)"
+        help="起始引用"
     )
     parser.add_argument(
         "--to",
-        default="HEAD",
         dest="to_ref",
-        help="结束引用 (默认: HEAD)"
+        help="结束引用"
+    )
+    parser.add_argument(
+        "--commit",
+        help="审查单个提交"
     )
     parser.add_argument(
         "--rule",
-        default=".harness/rules/open_code_review_rule.json",
+        default=DEFAULT_RULE_FILE,
         dest="rule_file",
         help="规则文件路径"
     )
     parser.add_argument(
-        "--format",
-        default="json",
-        dest="format_type",
-        help="输出格式 (默认: json)"
-    )
-    parser.add_argument(
-        "--output-dir",
-        default=".harness/outputs",
-        dest="output_dir",
-        help="输出目录"
+        "--timeout",
+        type=int,
+        default=DEFAULT_TIMEOUT,
+        help="超时时间(秒)"
     )
 
     args = parser.parse_args()
 
-    # 检查 OCR CLI
+    # 1. 检查 Git 仓库
+    print("🔍 Checking Git repository...")
+    if not is_git_repo():
+        print("❌ Not a Git repository")
+        generate_summary(
+            status="no_git",
+            parse_ok=False,
+            returncode=1,
+            duration_sec=0,
+            total_issues=0,
+            by_severity={},
+            files_with_issues=[],
+            error="Not a Git repository"
+        )
+        sys.exit(1)
+    print("✅ Git repository found")
+
+    # 2. 检查 OCR CLI
     print("🔍 Checking OCR CLI...")
     if not check_ocr_cli():
-        print("❌ OCR CLI not found!")
+        print("❌ OCR CLI not found")
         print("   Install with: npm install -g @alibaba-group/open-code-review")
+        generate_summary(
+            status="no_ocr",
+            parse_ok=False,
+            returncode=1,
+            duration_sec=0,
+            total_issues=0,
+            by_severity={},
+            files_with_issues=[],
+            error="OCR CLI not found"
+        )
         sys.exit(1)
     print("✅ OCR CLI found")
 
-    # 检查规则文件
-    rule_path = Path(args.rule_file)
-    if not rule_path.exists():
-        print(f"⚠️ Rule file not found: {rule_path}")
-        print("   Using default rules (OCR built-in)")
-        args.rule_file = ""  # 让 OCR 使用内置规则
+    # 3. 检查规则文件
+    print(f"🔍 Checking rule file: {args.rule_file}")
+    if not check_rule_file(args.rule_file):
+        print(f"⚠️ Rule file not found: {args.rule_file}")
+        print("   Using OCR built-in rules")
+        args.rule_file = ""
 
-    # 构建输出路径
-    output_dir = Path(args.output_dir)
-    result_path = output_dir / "open_code_review_result.json"
-    summary_path = output_dir / "open_code_review_summary.json"
+    # 4. 构建命令
+    cmd = build_ocr_command(
+        from_ref=args.from_ref,
+        to_ref=args.to_ref,
+        commit=args.commit,
+        rule_file=args.rule_file
+    )
+    command_str = " ".join(cmd)
 
-    # 运行 OCR
     print("\n" + "=" * 50)
     print("Running Open Code Review")
-    print("=" * 50 + "\n")
+    print("=" * 50)
+    print(f"Command: {command_str}")
+    print()
 
+    # 5. 运行 OCR
     try:
-        result = run_ocr_command(
-            args.from_ref,
-            args.to_ref,
-            args.rule_file,
-            args.format_type
-        )
-    except subprocess.TimeoutExpired:
-        print("❌ OCR CLI timed out")
-        sys.exit(1)
+        result = run_ocr_command(cmd, args.timeout)
     except Exception as e:
-        print(f"❌ Error running OCR CLI: {e}")
+        print(f"❌ Error running OCR: {e}")
+        generate_summary(
+            status="error",
+            parse_ok=False,
+            returncode=-1,
+            duration_sec=0,
+            total_issues=0,
+            by_severity={},
+            files_with_issues=[],
+            error=str(e),
+            command=command_str
+        )
         sys.exit(1)
 
-    # 保存原始输出
-    command_str = f"ocr review --from {args.from_ref} --to {args.to_ref} --rule {args.rule_file} --format {args.format_type}"
-    save_raw_output(result, command_str, result_path)
+    # 6. 保存原始输出
+    save_raw_result(
+        command=command_str,
+        returncode=result.returncode,
+        duration_sec=getattr(result, "duration", 0),
+        stdout=result.stdout,
+        stderr=result.stderr
+    )
 
-    # 解析并生成摘要
-    if result.returncode == 0 and result.stdout:
-        print("\n📊 Parsing OCR output...")
-        ocr_data = parse_ocr_output(result.stdout)
-        generate_summary(ocr_data, summary_path)
+    # 7. 解析并生成摘要
+    print("\n🔍 Parsing OCR output...")
+
+    # 超时处理
+    if result.returncode == -1 and "timeout" in result.stderr:
+        print("⏱️ OCR command timed out")
+        generate_summary(
+            status="timeout",
+            parse_ok=False,
+            returncode=result.returncode,
+            duration_sec=args.timeout,
+            total_issues=0,
+            by_severity={},
+            files_with_issues=[],
+            error=result.stderr,
+            command=command_str
+        )
+        sys.exit(1)
+
+    # 解析输出
+    if result.stdout:
+        parsed = parse_ocr_output(result.stdout)
+        parse_ok = "error" not in parsed
+        issues = parsed.get("issues", [])
+
+        # 统计
+        severity_counts = {"CRITICAL": 0, "HIGH": 0, "MEDIUM": 0, "LOW": 0, "UNKNOWN": 0}
+        files_with_issues = set()
+
+        for issue in issues:
+            severity = normalize_severity(issue.get("severity", "UNKNOWN"))
+            severity_counts[severity] += 1
+
+            file_path = issue.get("file", "")
+            if file_path:
+                files_with_issues.add(file_path)
+
+        print(f"✅ Parsed {len(issues)} issues")
+
+        # 确定状态
+        if result.returncode == 0:
+            status = "success"
+            error = None
+        else:
+            status = "failed"
+            error = result.stderr if result.stderr else "OCR command failed"
+
+        generate_summary(
+            status=status,
+            parse_ok=parse_ok,
+            returncode=result.returncode,
+            duration_sec=getattr(result, "duration", 0),
+            total_issues=len(issues),
+            by_severity=severity_counts,
+            files_with_issues=sorted(files_with_issues),
+            error=error,
+            command=command_str
+        )
+
     else:
-        print(f"\n⚠️ OCR CLI failed with returncode {result.returncode}")
-        if result.stderr:
-            print(f"   Error: {result.stderr}")
+        print("⚠️ No stdout from OCR")
+        generate_summary(
+            status="no_output",
+            parse_ok=False,
+            returncode=result.returncode,
+            duration_sec=getattr(result, "duration", 0),
+            total_issues=0,
+            by_severity={},
+            files_with_issues=[],
+            error="No stdout from OCR",
+            command=command_str
+        )
 
-        # 生成失败的摘要
-        summary = {
-            "timestamp": datetime.utcnow().isoformat() + "Z",
-            "total_issues": 0,
-            "error": "OCR CLI failed",
-            "returncode": result.returncode,
-            "stderr": result.stderr
-        }
-        with open(summary_path, "w", encoding="utf-8") as f:
-            json.dump(summary, f, indent=2)
-
+    # 8. 最终状态
     print("\n" + "=" * 50)
     if result.returncode == 0:
         print("✅ Open Code Review completed successfully")
     else:
-        print("⚠️ Open Code Review completed with errors")
+        print(f"⚠️ Open Code Review completed with code {result.returncode}")
     print("=" * 50)
 
     return result.returncode
