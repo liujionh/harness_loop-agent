@@ -8,6 +8,10 @@
 - 输出稳定：无论成功失败都有 summary
 - 失败可见：错误信息清晰可追踪
 
+LLM 配置:
+    OCR CLI 通过环境变量读取 LLM 端点(ANTHROPIC_BASE_URL / ANTHROPIC_API_KEY / ANTHROPIC_MODEL)。
+    Runner 启动时会自动加载工作目录下的 .env 文件(若存在),无需额外包装脚本。
+
 Usage:
     # 默认：审查当前工作区变更
     python .harness/tools/open_code_review_runner.py
@@ -31,6 +35,40 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
+
+
+# LLM 配置环境变量名(OCR CLI 读取这些)
+LLM_ENV_VARS = ["ANTHROPIC_BASE_URL", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"]
+
+
+def load_env_file() -> None:
+    """从工作目录的 .env 文件加载 LLM 配置到 os.environ(已存在的值不覆盖)。
+
+    简单的 KEY=VALUE 解析器,无外部依赖。
+    缺失时静默跳过——OCR CLI 自身会给出更具体的错误。
+    """
+    env_path = Path(".env")
+    if not env_path.exists():
+        return
+
+    try:
+        with open(env_path, encoding="utf-8") as f:
+            for raw_line in f:
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, _, value = line.partition("=")
+                key = key.strip()
+                value = value.strip().strip('"').strip("'")
+                os.environ.setdefault(key, value)
+    except OSError:
+        # .env 读失败不阻断流程,让 OCR CLI 用自己的错误处理
+        pass
+
+
+def check_llm_config() -> bool:
+    """检查必要的 LLM 环境变量是否已配置(用于早期失败提示)。"""
+    return bool(os.environ.get("ANTHROPIC_API_KEY"))
 
 
 # 支持的 OCR 输出字段（按优先级）
@@ -76,30 +114,49 @@ def is_git_repo() -> bool:
 
 def get_ocr_command() -> str:
     """获取 OCR 可执行命令"""
-    # 优先尝试 'ocr' 命令
-    if subprocess.run(["ocr", "--version"], capture_output=True, timeout=2).returncode == 0:
-        return "ocr"
-
-    # Windows 上尝试使用 node ocr.js
+    # Windows 上优先使用 node ocr.js
     npm_prefix = os.path.join(os.path.expanduser("~"), "AppData", "Roaming", "npm", "node_modules", "@alibaba-group", "open-code-review", "bin", "ocr.js")
+    npm_prefix = os.path.abspath(npm_prefix)
     if os.path.exists(npm_prefix):
-        return f"node {npm_prefix}"
+        return f"node \"{npm_prefix}\""
 
-    return "ocr"  # 默认，假设已在 PATH 中
+    # Linux/Mac 上尝试 'ocr' 命令
+    try:
+        if subprocess.run(["ocr", "--version"], capture_output=True, timeout=2, shell=True).returncode == 0:
+            return "ocr"
+    except (FileNotFoundError, subprocess.TimeoutExpired, Exception):
+        pass
+
+    return "ocr"  # 默认
 
 
 def check_ocr_cli() -> bool:
     """检查 OCR CLI 是否安装"""
     try:
-        ocr_cmd = get_ocr_command().split()[0]  # 获取命令部分
-        result = subprocess.run(
-            [ocr_cmd, "--version"],
-            capture_output=True,
-            timeout=5,
-            shell=True
-        )
-        return result.returncode == 0
-    except (FileNotFoundError, subprocess.TimeoutExpired):
+        # 尝试获取完整命令
+        ocr_cmd = get_ocr_command()
+
+        # 提取第一个命令进行检测
+        if " " in ocr_cmd:
+            # Windows: "node \"C:\...\ocr.js\"" -> 检测文件存在
+            parts = ocr_cmd.split('"')
+            if len(parts) >= 2:
+                node_cmd = parts[0]
+                ocr_js = parts[1].strip('"')
+                # 检查文件是否存在
+                return Path(ocr_js).exists()
+            else:
+                return False
+        else:
+            # Linux/Mac: 直接检查命令
+            return subprocess.run(
+                [ocr_cmd, "--version"],
+                capture_output=True,
+                timeout=5,
+                shell=True
+            ).returncode == 0
+
+    except (FileNotFoundError, subprocess.TimeoutExpired, Exception):
         return False
 
 
@@ -308,6 +365,9 @@ def main():
 
     args = parser.parse_args()
 
+    # 0. 加载 .env 文件中的 LLM 配置
+    load_env_file()
+
     # 1. 检查 Git 仓库
     print("Checking Git repository...")
     if not is_git_repo():
@@ -342,6 +402,11 @@ def main():
         )
         sys.exit(1)
     print("[OK] OCR CLI found")
+
+    # 2a. 检查 LLM 配置
+    if not check_llm_config():
+        print("[WARN] ANTHROPIC_API_KEY not set — OCR CLI may fail to call LLM")
+        print("   Configure via .env file (see .env.example) or export environment variable")
 
     # 3. 检查规则文件
     print(f"[CHECK] Checking rule file: {args.rule_file}")

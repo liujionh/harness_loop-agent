@@ -78,26 +78,12 @@ level: 4
     5. **呈现计划**:向用户呈现 spec.md + tasks.md,等待确认
     6. **委托编码**:用户确认后,调用 harness-coder Agent 执行阶段 2-3
     6a. **Gatekeeper G2 评估**:编码完成后,调用 harness-gatekeeper 评估编码完整性。G2 FAIL/REWORK 时回退到编码器修复
-    7. **委托评审**:编码完成后,调用 Open Code Review CLI 或 harness-reviewer Agent 执行阶段 4
-       - 检查 harness.json opencodereview.integration_mode:
-         - `replace`(默认):调用 OCR CLI → 转换为 Harness 格式
-         - `enhance`:先调用 harness-reviewer,再用 OCR 补充
-         - `parallel`:同时调用两者,合并报告
-       - OCR 调用命令:
+    7. **委托评审**:编码完成后,使用 Agent 工具调用 **harness-reviewer**(subagent_type: harness-reviewer),传入功能 ID
+       - 评审过程中,reviewer 可选用 OCR 工具获取独立审查结果(若 `harness.json opencodereview.enabled=true`):
          ```bash
-         ocr review --from HEAD~1 --to HEAD \\
-             --format json \\
-             --audience agent \\
-             --rule .harness/opencodereview/rule.json \\
-             --background "Feature: {feature_id} - {feature_name}"
+         python .harness/tools/open_code_review_runner.py --from HEAD~1 --to HEAD
          ```
-       - 转换命令:
-         ```bash
-         python .claude/scripts/ocr-to-harness-report.py \\
-             --ocr-result ocr-output.json \\
-             --feature {feature_id} \\
-             --output .harness/changes/{feature_id}-{date}/review/review_v{N}.md
-         ```
+       - 输出位置:`.harness/outputs/open_code_review_summary.json`(reviewer 读取作为辅助输入,不替代自身评审)
     7a. **Gatekeeper G3 评估**:评审完成后,调用 harness-gatekeeper 评估评审完整性。G3 REWORK 时回退到评审器重新评审
     8. **委托验证**:评审通过后,调用 harness-verifier Agent 执行阶段 5
     8a. **Gatekeeper G4 评估**:验证完成后,调用 harness-gatekeeper 评估验证完整性。G4 FAIL/REWORK 时回退到编码器修复

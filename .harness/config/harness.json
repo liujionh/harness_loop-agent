@@ -184,34 +184,10 @@
     "native_build_check": true
   },
   "opencodereview": {
-    "enabled": false,
-    "integration_mode": "replace",
-    "command": "ocr",
-    "config": {
-      "model": "claude-opus-4-7",
-      "provider": "anthropic",
-      "timeout": 600,
-      "audience": "agent"
-    },
-    "rules": {
-      "project_rules": ".harness/opencodereview/rule.json",
-      "user_rules": "~/.opencodereview/rule.json"
-    },
-    "reflection": {
-      "enabled": false,
-      "model": "qwen3-8b",
-      "threshold": 0.6
-    },
-    "advanced": {
-      "file_bundling": false,
-      "plan_stage_threshold": 500,
-      "token_budget": {
-        "max_tokens": 1000000,
-        "compression_threshold_1": 0.6,
-        "compression_threshold_2": 0.8
-      }
-    },
-    "fallback_to_reviewer": true,
-    "version": "1.0.0"
+    "enabled": true,
+    "command": "python .harness/tools/open_code_review_runner.py",
+    "rules_file": ".harness/rules/open_code_review_rule.json",
+    "outputs_dir": ".harness/outputs",
+    "default_timeout": 600
   }
 }
