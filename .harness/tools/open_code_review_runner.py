@@ -65,10 +65,22 @@ def load_env_file() -> None:
         # .env 读失败不阻断流程,让 OCR CLI 用自己的错误处理
         pass
 
+    # OCR CLI 期待 ANTHROPIC_MODEL,若用户 .env 漏配则用默认值
+    # (model 名不是敏感信息,可作为合理默认)
+    os.environ.setdefault("ANTHROPIC_MODEL", "claude-opus-4-7")
+
 
 def check_llm_config() -> bool:
-    """检查必要的 LLM 环境变量是否已配置(用于早期失败提示)。"""
-    return bool(os.environ.get("ANTHROPIC_API_KEY"))
+    """检查 OCR CLI 必需的 LLM 环境变量是否已配置(用于早期失败提示)。
+
+    OCR CLI 要求:ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN + ANTHROPIC_MODEL
+    (参考:https://github.com/alibaba-opencodereview/open-code-review)
+    """
+    return bool(
+        os.environ.get("ANTHROPIC_BASE_URL")
+        and os.environ.get("ANTHROPIC_AUTH_TOKEN")
+        and os.environ.get("ANTHROPIC_MODEL")
+    )
 
 
 # 支持的 OCR 输出字段（按优先级）
@@ -405,8 +417,9 @@ def main():
 
     # 2a. 检查 LLM 配置
     if not check_llm_config():
-        print("[WARN] ANTHROPIC_API_KEY not set — OCR CLI may fail to call LLM")
-        print("   Configure via .env file (see .env.example) or export environment variable")
+        print("[WARN] LLM config incomplete — OCR CLI may fail")
+        print("   Required: ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN + ANTHROPIC_MODEL")
+        print("   Configure via .env file (see .env.example)")
 
     # 3. 检查规则文件
     print(f"[CHECK] Checking rule file: {args.rule_file}")
