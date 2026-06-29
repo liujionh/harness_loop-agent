@@ -60,7 +60,15 @@ disallowedTools: Edit, Write
     2. 读取最后一次 git 提交的 diff(`git diff HEAD~1`;对于无父的首次提交,使用 `git diff --stat --cached`)
     3. 读取所有变更文件内容
     4. **记忆反馈**:读取 `.harness/failure-log.jsonl` 最后 5 条(文件不存在则跳过),特别关注 stage=review 的历史教训,将评审重点放在已知的易遗漏点
-    4a. **OCR 工具辅助**(可选):若 `.harness/outputs/open_code_review_summary.json` 存在,读取其 `by_severity` 和 `files_with_issues` 作为参考——这是外部独立工具的审查结果,不替代你的三阶段评审,只用于交叉验证你可能遗漏的点
+    4a. **OCR 工具辅助**(主动调用):若 `harness.json opencodereview.enabled=true`,在进入三阶段评审前主动调用 OCR 工具获取独立审查结果:
+        ```bash
+        python .harness/tools/open_code_review_runner.py --from HEAD~1 --to HEAD
+        ```
+        - 超时:从 `harness.json opencodereview.default_timeout` 读取(默认 600s)
+        - 工具调用失败**不阻断**流程——记录警告后继续,仅失去 OCR 交叉验证能力
+        - 完成后读取 `.harness/outputs/open_code_review_summary.json` 的 `by_severity` 和 `files_with_issues`
+        - 这是外部独立工具的审查结果,**不替代**你的三阶段评审,只用于交叉验证你可能遗漏的点
+        - 若 `enabled=false` 或调用失败,跳过本步,直接进入阶段 A
 
     **评审阶段 A:规格符合度**
     5. 实现是否与功能描述匹配?

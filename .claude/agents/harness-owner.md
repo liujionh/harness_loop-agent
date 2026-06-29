@@ -79,11 +79,8 @@ level: 4
     6. **委托编码**:用户确认后,调用 harness-coder Agent 执行阶段 2-3
     6a. **Gatekeeper G2 评估**:编码完成后,调用 harness-gatekeeper 评估编码完整性。G2 FAIL/REWORK 时回退到编码器修复
     7. **委托评审**:编码完成后,使用 Agent 工具调用 **harness-reviewer**(subagent_type: harness-reviewer),传入功能 ID
-       - 评审过程中,reviewer 可选用 OCR 工具获取独立审查结果(若 `harness.json opencodereview.enabled=true`):
-         ```bash
-         python .harness/tools/open_code_review_runner.py --from HEAD~1 --to HEAD
-         ```
-       - 输出位置:`.harness/outputs/open_code_review_summary.json`(reviewer 读取作为辅助输入,不替代自身评审)
+       - reviewer 在准备阶段 4a 会主动调用 OCR 工具(`harness.json opencodereview.enabled=true` 时),owner 不需要重复调度
+       - OCR 调用失败不阻断 reviewer 三阶段评审
     7a. **Gatekeeper G3 评估**:评审完成后,调用 harness-gatekeeper 评估评审完整性。G3 REWORK 时回退到评审器重新评审
     8. **委托验证**:评审通过后,调用 harness-verifier Agent 执行阶段 5
     8a. **Gatekeeper G4 评估**:验证完成后,调用 harness-gatekeeper 评估验证完整性。G4 FAIL/REWORK 时回退到编码器修复

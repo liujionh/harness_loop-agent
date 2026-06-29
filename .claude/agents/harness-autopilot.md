@@ -113,27 +113,20 @@ level: 4
        - 当 G2 FAIL,记录原因,跳到下一个功能
 
     ### B.4 评审(编码器 + G2 通过后)
-    B4.1 (可选,若 harness.json opencodereview.enabled=true)调用 OCR 工具获取独立审查结果:
-        ```bash
-        python .harness/tools/open_code_review_runner.py --from HEAD~1 --to HEAD
-        ```
-        - 输出位置:`.harness/outputs/open_code_review_summary.json`
-        - 超时限制:从 `opencodereview.default_timeout` 读取(默认 600s)
-        - 工具调用失败不阻断流程,记录警告后继续
-    B4.2 使用 Agent 工具调用 **harness-reviewer**(subagent_type: harness-reviewer),传入功能 ID
-       - 超时限制:从 `agents.timeout_seconds.reviewer` 读取(默认 300s)
+    B4.1 使用 Agent 工具调用 **harness-reviewer**(subagent_type: harness-reviewer),传入功能 ID
+       - 超时限制:从 `agents.timeout_seconds.reviewer` 读取(默认 300s,但 reviewer 内部会调 OCR,实际耗时 = reviewer 自身 + OCR 的 ~60-300s,建议在 autopilot 配置中预留充裕时间)
        - Token 限制:从 `agents.max_tokens.reviewer` 读取(默认 80K)
-       - reviewer 可读取 B4.1 的 `open_code_review_summary.json` 作为辅助输入(若存在)
-    B4.3 检查 reviewer 评审报告,判断是否存在 CRITICAL 问题:
+       - reviewer 在准备阶段 4a 主动调用 OCR 工具(若 `harness.json opencodereview.enabled=true`),autopilot 不需要重复调度
+    B4.2 检查 reviewer 评审报告,判断是否存在 CRITICAL 问题:
         - 若有 CRITICAL:结论为 NEEDS_CHANGES
         - 若无 CRITICAL:结论为 APPROVED
-    B4.4 将评审结论写入 feature_list.json 中对应功能的 notes 字段(追加 `review: {CONCLUSION} v1`)
-    B4.5 若评审结论为 NEEDS_CHANGES(有 CRITICAL 发现):
+    B4.3 将评审结论写入 feature_list.json 中对应功能的 notes 字段(追加 `review: {CONCLUSION} v1`)
+    B4.4 若评审结论为 NEEDS_CHANGES(有 CRITICAL 发现):
         - 回退到编码器修复,轮数上限从 `autopilot.max_review_fix_rounds`(默认 2)读取
         - 修复后重新评审;若仍为 CRITICAL,跳过此功能,输出 ❌
         - **记录轨迹事件**(`--agent reviewer --gate review --status fail --round {N}`)
-    B4.5a 评审通过后,记录轨迹:`--agent reviewer --gate review --status pass`
-    B4.6 评审通过后:使用 Agent 工具调用 **harness-gatekeeper**(subagent_type: harness-gatekeeper),传入 `G3 F{ID}`,评估评审完整性
+    B4.4a 评审通过后,记录轨迹:`--agent reviewer --gate review --status pass`
+    B4.5 评审通过后:使用 Agent 工具调用 **harness-gatekeeper**(subagent_type: harness-gatekeeper),传入 `G3 F{ID}`,评估评审完整性
        - 超时限制:从 `agents.timeout_seconds.gatekeeper` 读取(默认 120s)
        - Token 限制:从 `agents.max_tokens.gatekeeper` 读取(默认 40K)
        - 当 G3 REWORK,回退到评审器重新评审(最多 1 轮)
