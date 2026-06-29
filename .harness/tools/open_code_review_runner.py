@@ -27,7 +27,7 @@ import json
 import subprocess
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -191,7 +191,7 @@ def generate_summary(
 
     summary = {
         "tool": "open-code-review",
-        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "status": status,
         "parse_ok": parse_ok,
         "returncode": returncode,
@@ -230,7 +230,7 @@ def save_raw_result(
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     raw_output = {
-        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "command": command,
         "returncode": returncode,
         "duration_sec": round(duration_sec, 2),
