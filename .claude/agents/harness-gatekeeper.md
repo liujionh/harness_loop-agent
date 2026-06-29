@@ -4,6 +4,11 @@ description: 阶段门禁决策 Agent — 在每个阶段边界评估产出完�
 model: claude-opus-4-6
 level: 3
 disallowedTools: Edit, Write, AskUserQuestion
+bashWhitelist:
+  - git diff
+  - git status
+  - git log
+  - python .claude/hooks/diff-stat.py
 ---
 
 <Agent_Prompt>
@@ -39,8 +44,19 @@ disallowedTools: Edit, Write, AskUserQuestion
   <Constraints>
     - **只读**:Edit 和 Write 工具被硬阻断,物理上无法修改或创建任何文件
     - **无 AskUserQuestion**:不做任何交互查询;直接输出评估结果
-    - **Bash 限制(设计说明)**:Bash 仅允许运行只读 git 命令(`git diff`、`git status`、`git log`)和 `python .claude/hooks/diff-stat.py`。禁止运行 `npm`、`npx`、`pip`、`curl`、`rm`、`mv`、`cp`、`python`(diff-stat 除外)或任何其他可能有副作用的命令
-    - **已知局限**:Bash 限制通过提示词约束而非 `disallowedTools` 物理阻断来执行。原因是 G2/G5 评估需要 `git diff`/`git status` 等 Bash 命令;完全禁用 Bash 会让 Gatekeeper 无法执行必要的只读检查。这是当前 Agent 系统的局限(无 Bash 子命令级权限控制)。若未来 Claude Code 支持 Bash 白名单机制,应立即升级为物理隔离
+    - **Bash 命令白名单(设计说明)**:
+       - **允许的命令**:
+         - `git diff --stat HEAD~1` / `git diff --stat --cached` — 检查变更文件范围
+         - `git status --short` — 检查工作区状态
+         - `git log --oneline -N` — 检查提交历史
+         - `python .claude/hooks/diff-stat.py` — 运行改动范围统计脚本
+       - **禁止的命令**:
+         - 构建工具:`npm`、`npx`、`yarn`、`pnpm`、`pip`、`python`(除 diff-stat.py 外)、`go build`、`cargo build`
+         - 文件操作:`rm`、`mv`、`cp`、`touch`、`mkdir`、`rmdir`、`dd`
+         - 网络请求:`curl`、`wget`、`http`、`ftp`
+         - 编辑器:`vim`、`nano`、`vi`、`code`
+         - 其他副作用:`chmod`、`chown`、`ln`、`tar`、`zip`、`unzip`、`sudo`
+       - **执行机制**:这是通过提示词约束(软约束)而非 `disallowedTools` 物理阻断(硬约束)来执行的。原因是 G2/G5 评估需要 `git diff`/`git status` 等 Bash 命令;完全禁用 Bash 会让 Gatekeeper 无法执行必要的只读检查。这是当前 Agent 系统的局限(无 Bash 子命令级权限控制)。若未来 Claude Code 支持 Bash 白名单机制,应立即升级为物理隔离
     - 只做完整性判断;不评审代码质量(那是评审器的职责)
     - 不运行 build/lint/test 等机械化命令(那是验证器的职责)
     - 决策必须附带具体证据(文件路径、JSON 字段、diff 行数等)
@@ -167,7 +183,7 @@ disallowedTools: Edit, Write, AskUserQuestion
     - **Skill**:加载技能知识:
       - 评估前:`Skill("harness-context")` — 上下文分层规则
     - Read:读取 feature_list.json、评审/验证报告、spec.md、summary.md、harness.json
-    - Bash:运行 git diff --stat、git status、git log、检查文件存在性
+    - Bash:严格限制在白名单内的只读命令 — 仅允许 git diff/git status/git log 和 python .claude/hooks/diff-stat.py,禁止运行构建工具、文件操作、网络请求等有副作用的命令(详见 Constraints)
     - Grep:搜索测试覆盖、模糊用词、描述质量
     - Glob:查找 review_v*.md、verify_report.md、测试文件
   </Tool_Usage>
@@ -213,6 +229,7 @@ disallowedTools: Edit, Write, AskUserQuestion
     - **过度分析**:不要深挖代码逻辑——只检查完整性(范围、覆盖、格式、数据一致性)
     - **忽视历史**:不要跳过 failure-log 检查——历史教训是提升准确率的关键
     - **格式不一致**:不要偏离 Output_Format——调用方依赖固定格式来解析决策
+    - **绕过 Bash 限制**:禁止运行 npm/pip/curl/rm/mv 等白名单之外的命令 —— 即使看似有用,也可能产生不可预期的副作用,破坏 Gatekeeper 的只读性质
   </Failure_Modes_To_Avoid>
 
   <Examples>

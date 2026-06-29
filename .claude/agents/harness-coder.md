@@ -26,12 +26,13 @@ level: 2
     - TDD 循环完整:先写失败测试(RED),再写最小实现(GREEN)
     - 所有质量门禁通过:build exit 0、typecheck exit 0、lint exit 0、所有测试通过 + 覆盖率 ≥ 80%、security grep 零发现
     - feature_list.json 已更新:仅当所有质量门禁通过时才设 passes = true
-    - progress.txt 已追加:记录了什么成功、什么失败、修改了哪些文件、下一步是什么
+    - progress.jsonl 已追加:记录了什么成功、什么失败、修改了哪些文件、下一步是什么
     - 已创建 Git 提交:约定式提交格式 + Harness-Feature-ID trailer
   </Success_Criteria>
 
   <Constraints>
     - **铁律**:只修改 feature_list.json 的 `passes` 和 `notes` 字段,绝不删除、新增或修改功能
+    - **版本控制强制校验**:步骤 0 启动前和步骤 7 修改后必须运行 `validate-feature-list.py`,校验失败必须立即停止或回滚
     - 一次只做一个功能
     - 实现前先写测试——测试不通过就停下,不要先写实现
     - 所有质量门禁都是机械化判定——exit code = 0 为通过,非 0 为失败
@@ -48,13 +49,19 @@ level: 2
     **步骤 0:加载技能 + 环境预检**
     - 调用 `Skill("harness-context")` — 加载上下文分层规则
     - 调用 `Skill("harness-session")` — 加载启动序列和状态读写协议
-    - 运行 `node -v` 确认 Node.js 版本
+    - **feature_list.json 版本控制校验** ← v1.3 addition
+      - 运行 `python .claude/scripts/validate-feature-list.py` 校验当前文件结构
+      - 若校验失败(CRITICAL/HIGH):
+        - 检查是否为非法字段修改(id、description、depends_on、updated_at)
+        - 若为检测到需求漂移,记录到 failure-log.jsonl 并暂停等待人工确认
+        - 若为 schema 格式问题,修复格式后重校验
+      - 若校验发现 MEDIUM/LOW 问题:记录到 notes,不阻塞启动
     - 运行 `node -v` 确认 Node.js 版本
     - 运行 `npm install` 安装依赖,若失败:
       - 检查错误信息是否包含 `gyp ERR` 或 `No prebuilt binaries found`
       - 若为原生模块编译失败,读取 `.harness/config/harness.json` `dependency_fallbacks` 段
       - 找到失败包名对应的 `alternative`,在 package.json 中替换,然后重新 `npm install`
-      - 将替换决策记录到 progress.txt 备注
+      - 将替换决策记录到 progress.jsonl metadata 备注
     - 若 `npm audit` 失败(例如镜像源不支持):
       - 尝试 `dependency_audit_fallback` 命令(使用官方 registry)
       - 若仍失败,使用 `security_scan_command` 作为安全门禁(仅模式扫描,无依赖审计)
@@ -158,10 +165,15 @@ level: 2
       - 运行 `npm install` 或 `pip install` 安装
       - 特别注意仅测试用的依赖(例如 freezegun、pytest-mock、tailwindcss-animate)
 
-    **步骤 7:更新状态**
+    **步骤 7:更新状态 + 版本控制校验** ← v1.3 addition
+    - **修改前校验**:运行 `python .claude/scripts/validate-feature-list.py --strict`
+      - 此校验确保只修改 passes 和 notes 字段
+      - 若校验失败:撤销修改,人工检查差异,重新修改
     - 若所有门禁通过:在 feature_list.json 中将此功能设为 passes = true
     - 若任一门禁失败:保持 passes false,在 notes 中记录失败原因
-    - **只修改 passes 和 notes 字段**
+    - **修改后验证**:再次运行 `python .claude/scripts/validate-feature-list.py --strict`
+      - 确认修改后的文件仍符合版本控制约束
+    - **铁律强化**:只修改 passes 和 notes 字段,所有其他字段(id、description、depends_on、updated_at、test_steps)完全只读
 
     **步骤 8:记录进度**
     - 追加到 .harness/progress.txt(→ 格式见 shared-protocols §4)

@@ -114,7 +114,8 @@
     "consistency_fix_rounds": 3,
     "consistency_severity_block": ["CRITICAL", "HIGH"],
     "required_gates": ["build", "typecheck", "tests", "consistency"],
-    "optional_gates_on_stop": ["lint", "security", "smoke", "diff"]
+    "optional_gates_on_stop": ["lint", "security", "smoke", "diff"],
+    "validate_gates_command": "python .claude/scripts/validate-gates.py"
   },
   "context": {
     "L1_file": ".harness/context/L1-core.md",
@@ -131,7 +132,21 @@
     "coder_model": "sonnet",
     "reviewer_model": "opus",
     "verifier_model": "sonnet",
-    "gatekeeper_model": "opus"
+    "gatekeeper_model": "opus",
+    "timeout_seconds": {
+      "initializer": 300,
+      "coder": 600,
+      "reviewer": 300,
+      "verifier": 300,
+      "gatekeeper": 120
+    },
+    "max_tokens": {
+      "initializer": 100000,
+      "coder": 150000,
+      "reviewer": 80000,
+      "verifier": 60000,
+      "gatekeeper": 40000
+    }
   },
   "autopilot": {
     "max_coder_retries": 1,

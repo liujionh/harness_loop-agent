@@ -95,7 +95,7 @@ level: 4
   </Investigation_Protocol>
 
   <Tool_Usage>
-    - Read:读取 feature_list.json、progress.txt、阶段报告
+    - Read:读取 feature_list.json、progress.jsonl、阶段报告
     - Write:创建/更新 summary.md、change-log.jsonl
     - Bash:`python .claude/hooks/generate-summary.py <dir> <features> <review> <verify>` 生成交付摘要
     - Bash:`echo '<json>' | python .claude/hooks/append-changelog.py --stdin` 追加变更日志

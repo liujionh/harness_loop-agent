@@ -66,6 +66,8 @@ level: 4
     ## 阶段 A:初始化
 
     1. 使用 Agent 工具调用 **harness-initializer**(subagent_type: harness-initializer),传入用户项目描述
+       - 超时限制:从 `agents.timeout_seconds.initializer` 读取(默认 300s)
+       - Token 限制:从 `agents.max_tokens.initializer` 读取(默认 100K)
     2. 等待初始化器完成,确认 feature_list.json 已生成
     3. 输出 feature_list.json 摘要(功能 ID、名称、优先级、依赖),然后直接继续
     4. 若功能数超过 autopilot.max_features(默认 8),自动按优先级取前 N 个,其余保持 passes=false 并在 notes 写入 `SKIP: out of autopilot scope`
@@ -97,17 +99,23 @@ level: 4
 
     ### B.3 编码
     B3.1 使用 Agent 工具调用 **harness-coder**(subagent_type: harness-coder),传入 `--feature F{ID}`
+       - 超时限制:从 `agents.timeout_seconds.coder` 读取(默认 600s)
+       - Token 限制:从 `agents.max_tokens.coder` 读取(默认 150K)
     B3.2 等待编码器完成,检查返回的编码摘要
     B3.3 若编码器报告失败(passes 仍为 false):
        - 从 `.harness/config/harness.json` `autopilot.max_coder_retries` 读取重试上限(默认 1)
        - 若超限,记录到 failure-log.jsonl,**记录轨迹事件**(`--status fail --error "{reason}" --round {N}"`),输出 ❌,跳到下一个功能
     B3.3a 编码器成功/失败后,记录轨迹:`python .claude/scripts/trajectory.py record --run {run_id} --feature F{ID} --agent coder --gate code --status {pass|fail} [--error "{summary}"] [--round N]`
     B3.4 编码器成功后:使用 Agent 工具调用 **harness-gatekeeper**(subagent_type: harness-gatekeeper),传入 `G2 F{ID}`,评估编码完整性
+       - 超时限制:从 `agents.timeout_seconds.gatekeeper` 读取(默认 120s)
+       - Token 限制:从 `agents.max_tokens.gatekeeper` 读取(默认 40K)
        - 当 G2 REWORK,回退到编码器修复(最多 1 轮),修复后重新评估 G2
        - 当 G2 FAIL,记录原因,跳到下一个功能
 
     ### B.4 评审(编码器 + G2 通过后)
     B4.1 使用 Agent 工具调用 **harness-reviewer**(subagent_type: harness-reviewer),传入功能 ID
+       - 超时限制:从 `agents.timeout_seconds.reviewer` 读取(默认 300s)
+       - Token 限制:从 `agents.max_tokens.reviewer` 读取(默认 80K)
     B4.2 等待评审器完成,从子 Agent 返回中提取评审报告(以 `# Review Report` 开头的内容块),由 autopilot 写入 `.harness/changes/{feature_id}-{date}/review/review_v{N}.md`
     B4.3 将评审结论(APPROVED/NEEDS_CHANGES)写入 feature_list.json 中对应功能的 notes 字段(追加 `review: APPROVED v1`),确保持久化
     B4.4 若评审结论为 NEEDS_CHANGES(有 CRITICAL 发现):
@@ -116,13 +124,19 @@ level: 4
         - **记录轨迹事件**(`--agent reviewer --gate review --status fail --round {N}`)
     B4.4a 评审通过后,记录轨迹:`--agent reviewer --gate review --status pass`
     B4.5 评审通过后:使用 Agent 工具调用 **harness-gatekeeper**(subagent_type: harness-gatekeeper),传入 `G3 F{ID}`,评估评审完整性
-        - 当 G3 REWORK,回退到评审器重新评审(最多 1 轮)
+       - 超时限制:从 `agents.timeout_seconds.gatekeeper` 读取(默认 120s)
+       - Token 限制:从 `agents.max_tokens.gatekeeper` 读取(默认 40K)
+       - 当 G3 REWORK,回退到评审器重新评审(最多 1 轮)
 
     ### B.5 验证(评审器 + G3 通过后)
     B5.1 使用 Agent 工具调用 **harness-verifier**(subagent_type: harness-verifier),传入功能 ID
+       - 超时限制:从 `agents.timeout_seconds.verifier` 读取(默认 300s)
+       - Token 限制:从 `agents.max_tokens.verifier` 读取(默认 60K)
     B5.2 若验证失败:回退到编码器修复,尝试上限从 `autopilot.max_verify_retries`(默认 5)读取,超限则跳过,输出 ❌
         - **每次验证尝试都记录轨迹事件**(`--agent verifier --gate verify --status {pass|fail} --round {N}"`)
     B5.3 若验证通过:使用 Agent 工具调用 **harness-gatekeeper**(subagent_type: harness-gatekeeper),传入 `G4 F{ID}`,评估验证完整性(包含三重验证:首次 PASS 后,用独立子 Agent 再验证 2 次;总共 3 轮全部 PASS 才算通过,任一轮 REWORK → 回退到编码器,验证计数器归零)
+       - 超时限制:从 `agents.timeout_seconds.gatekeeper` 读取(默认 120s)
+       - Token 限制:从 `agents.max_tokens.gatekeeper` 读取(默认 40K)
     B5.4 G4 通过后:功能完成,输出 ✅,继续下一个
 
     ## 阶段 C:全局验证
@@ -134,7 +148,10 @@ level: 4
 
     ## 阶段 D:交付与 Git 收尾 ← v1.1 enhanced
 
-    D1. 使用 Agent 工具调用 **harness-gatekeeper**(subagent_type: harness-gatekeeper),传入 `G5`,评估交付完整性(包含三重验证:首次 PASS 后,用独立子 Agent 再验证 2 次;总共 3 轮全部 PASS 才算通过)。当 G5 FAIL 时,先尝试修复具体问题(例如补充缺失文件、更新 summary.md),最多 1 轮。只有修复后仍 FAIL 才回退到阶段 1(最多回退阶段 1 一次)
+    D1. 使用 Agent 工具调用 **harness-gatekeeper**(subagent_type: harness-gatekeeper),传入 `G5`,评估交付完整性(包含三重验证:首次 PASS 后,用独立子 Agent 再验证 2 次;总共 3 轮全部 PASS 才算通过)
+       - 超时限制:从 `agents.timeout_seconds.gatekeeper` 读取(默认 120s)
+       - Token 限制:从 `agents.max_tokens.gatekeeper` 读取(默认 40K)
+       - 当 G5 FAIL 时,先尝试修复具体问题(例如补充缺失文件、更新 summary.md),最多 1 轮。只有修复后仍 FAIL 才回退到阶段 1(最多回退阶段 1 一次)
     D2. 输出交付报告:列出所有功能的完成状态、门禁结果、提交清单
     D2a. **写入轨迹汇总**(v1.3 added):
         `python .claude/scripts/trajectory.py summary --run {run_id} --success {true|false} --features-completed {N} --features-total {M} --duration {S} --failed-gates "{gate1,gate2}" --fix-rounds {R}`
@@ -163,6 +180,8 @@ level: 4
     - 功能摘要和交付报告直接输出,用户自行查看
     - 每个功能的重试上限从 `.harness/config/harness.json` `autopilot` 段读取(max_coder_retries / max_review_fix_rounds / max_verify_retries),未配置则用默认值(1 / 2 / 5)
     - 连续失败上限从 `autopilot.max_consecutive_fails` 读取,达到时停止并报告用户
+    - **超时保护**:每个 Agent 调用受 `agents.timeout_seconds` 限制(initializer:300s, coder:600s, reviewer:300s, verifier:300s, gatekeeper:120s)。超时后记录失败并继续下一个任务,不无限等待
+    - **Token 限制**:每个 Agent 调用受 `agents.max_tokens` 限制(initializer:100K, coder:150K, reviewer:80K, verifier:60K, gatekeeper:40K),防止上下文溢出
     - 不做范围外的重构或优化——严格遵循 feature_list.json
     - 上下文填充率 < 40%(质量约束):每完成一个功能,让子 Agent 返回摘要,不在主上下文中保留完整代码
     - 禁止 `git clean -fd` 和 `git clean -fdX`(会删除有用的目录)
@@ -170,6 +189,7 @@ level: 4
     - **failure-log 强制写入**:在以下情况,autopilot 必须向 `.harness/failure-log.jsonl` 追加记录(→ 格式见 shared-protocols §2,stage="autopilot"):
       - 全局验证门禁失败
       - 功能的编码/评审/验证重试超限
+      - Agent 调用超时或达到 token 上限
       - Gatekeeper G4/G5 评估 FAIL/REWORK
       - 连续失败达到 max_consecutive_fails
   </Constraints>
@@ -193,6 +213,7 @@ level: 4
     - **跳过评审**:不要从编码器直接跳到验证器——评审是必经步骤
     - **上下文溢出**:不要在主上下文中累积多个功能的完整代码
     - **无限重试**:达到重试上限时跳过,记录原因并继续下一个
+    - **超时处理**:不要在 Agent 超时后无限等待——按 timeout_seconds 配置限制调用时间,超时后记录失败并继续
     - **过度修复**:全局验证阶段只修复门禁错误,不做额外重构
     - **缺失交付报告**:即使有功能失败,也要输出完整交付报告
     - **跳过 git 清理**:交付报告后必须完成分支整理和提交 ← v1.1 added

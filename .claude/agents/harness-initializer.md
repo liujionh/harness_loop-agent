@@ -135,6 +135,26 @@ level: 3
          - 检查 package.json scripts 中引用的所有子命令(例如 `npm --prefix web run typecheck`)
          - 若子项目缺失对应脚本(例如 web/package.json 无 typecheck),自动创建
 
+    5b. **质量门禁验证** ← v1.3 addition
+       - 从 `.harness/config/harness.json` 读取 `pipeline.validate_gates_command`
+       - 运行门禁验证命令(默认 `python .claude/scripts/validate-gates.py`)
+       - 检查返回结果:
+         - 若 exit code != 0 且报告有 `required_missing`:门禁验证 FAIL,不生成 feature_list.json
+         - 若 exit code != 0 但仅有可选门禁缺失:记录 WARNING,继续初始化
+         - 若 exit code = 0:所有必需门禁有效,继续初始化
+       - **FAIL 条件**:
+         - 任何 `required_gates` 中的门禁命令不存在或不可执行
+         - 例如:build_command 是 `npm run build` 但 npm 未安装
+       - **验证逻辑**:
+         - `validate-gates.py` 读取 `language_profiles[{language}].*` 和 `quality_gates.*` 中的命令
+         - 对每个命令执行 `command_exists()` (使用 which/where 检查)
+         - 对存在的命令执行 `command_executable()` (尝试运行 --version 或编译检查)
+         - 返回 JSON 格式: `{valid: [], missing: [], invalid: [], required_missing: []}`
+       - 若验证 FAIL:
+         - 输出错误报告,列出缺失的必需门禁
+         - 提示用户修复环境(安装工具/修改 harness.json 配置)
+         - **不生成 feature_list.json**,终止初始化流程
+
     6. **自审**:
        - 每个 test_step 是否真正可验证?(有清晰的预期结果?)
        - 依赖是否合理?(无循环依赖?用拓扑排序验证)
@@ -252,6 +272,7 @@ level: 3
     - [ ] **API 契约包含完整的方法/路径/请求/响应/错误定义?** ← v1.2 addition
     - [ ] harness.json 的 project 字段已更新?
     - [ ] progress.txt 已追加初始化记录?
+    - [ ] **质量门禁验证通过?(所有 required_gates 有效)** ← v1.3 addition
     - [ ] 自审通过?
   </Final_Checklist>
 </Agent_Prompt>
