@@ -37,6 +37,13 @@ web/.next/
 # Open Code Review output
 .harness/outputs/*.json
 
+# Loop runtime artifacts (single-run reports and snapshots, not the protocol or run log)
+.harness/loop/runs/
+.harness/loop/daily-triage-*.md
+
+# Loop sandbox test project (independent sub-project clone, not part of main repo)
+loop_sandbox_test/
+
 # Session continuity note (Claude updates every session)
 CONTINUE.md
 
