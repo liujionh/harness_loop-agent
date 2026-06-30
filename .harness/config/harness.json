@@ -76,7 +76,13 @@
     }
   },
   "quality_gates": {
-    "_source": "语言相关命令从 language_profiles[project.language] 读取;quality_gates 仅存储跨语言通用命令",
+    "_source": "默认值适配框架自身;跑应用项目时由 initializer 覆写为 language_profiles[project.language] 内容;通用命令(security_scan/consistency_check 等)始终保留",
+    "framework_mode": true,
+    "_framework_note": "当前仓库为 Harness 框架自身(无应用代码),build/typecheck/test 用框架自检替代;min_coverage=0 诚实标记。跑应用项目时由 initializer 覆写为 language_profiles 内容",
+    "build_command": "python .claude/scripts/harness-self-test.py",
+    "typecheck_command": "python -m py_compile .claude/scripts/*.py",
+    "test_command": "python .claude/scripts/harness-self-test.py",
+    "min_coverage": 0,
     "security_scan_command": "python .claude/hooks/security-scan.py",
     "security_patterns": [
       "sk-[A-Za-z0-9]{20,}",

@@ -159,6 +159,7 @@ def score_quality_gates(cfg):
     findings = []
 
     qg = cfg.get("quality_gates", {})
+    framework_mode = qg.get("framework_mode", False)
     required_keys = [
         "build_command", "typecheck_command", "test_command",
         "min_coverage", "security_scan_command", "consistency_check_command",
@@ -189,11 +190,13 @@ def score_quality_gates(cfg):
         score -= 0.5
         findings.append("required_gates 中未包含 consistency")
 
-    # min_coverage >= 80
+    # min_coverage >= 80(框架自身模式豁免:无应用代码,无覆盖率要求)
     mc = qg.get("min_coverage", 0)
-    if mc < 80:
+    if not framework_mode and mc < 80:
         score -= 1
         findings.append(f"min_coverage = {mc}(建议 >= 80)")
+    elif framework_mode:
+        findings.append(f"framework_mode=true(框架自身,min_coverage={mc} 豁免)")
 
     return max(0, min(10, score)), findings
 
