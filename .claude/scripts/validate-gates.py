@@ -213,31 +213,45 @@ def validate_quality_gates(required_only: bool = False) -> Dict:
     gate_commands["smoke"] = quality_gates.get("smoke_test_command", "")
     gate_commands["diff"] = quality_gates.get("diff_command", "")
 
+    # framework_mode=true 时,框架仓库本身没有应用级 lint(语法已由 typecheck 覆盖),
+    # optional 门禁缺命令视为 intentionally disabled 而非 invalid。
+    # required 门禁不受影响 — 必需门禁缺命令仍然 FAIL。
+    framework_mode = quality_gates.get("framework_mode", False)
+
     # 验证结果
     valid = []
     missing = []
     invalid = []
+    disabled = []
     required_missing = []
 
     all_gates = required_gates + (optional_gates if not required_only else [])
 
     for gate in all_gates:
-        if gate not in gate_commands:
-            reason = f"gate '{gate}' not defined in harness.json"
-            result = ValidationResult(gate, gate in required_gates, False, reason)
+        is_required = gate in required_gates
+
+        # 门禁缺定义或命令为空
+        gate_undefined = gate not in gate_commands
+        command_empty = (not gate_undefined) and (not gate_commands[gate].strip())
+
+        if gate_undefined or command_empty:
+            # framework_mode 下,optional 门禁缺命令视为 intentionally disabled
+            if framework_mode and not is_required:
+                reason = "framework_mode: intentionally disabled (no app-level lint in framework repo)"
+                disabled.append(ValidationResult(gate, is_required, True, reason))
+                continue
+            # 否则报 invalid
+            if gate_undefined:
+                reason = f"gate '{gate}' not defined in harness.json"
+            else:
+                reason = f"command for gate '{gate}' is empty"
+            result = ValidationResult(gate, is_required, False, reason)
             invalid.append(result)
-            if gate in required_gates:
+            if is_required:
                 required_missing.append(gate)
             continue
 
         command = gate_commands[gate].strip()
-        if not command:
-            reason = f"command for gate '{gate}' is empty"
-            result = ValidationResult(gate, gate in required_gates, False, reason)
-            invalid.append(result)
-            if gate in required_gates:
-                required_missing.append(gate)
-            continue
 
         # 检查命令是否存在
         if not command_exists(command):
@@ -263,11 +277,13 @@ def validate_quality_gates(required_only: bool = False) -> Dict:
         "valid": [r.to_dict() for r in valid],
         "missing": [r.to_dict() for r in missing],
         "invalid": [r.to_dict() for r in invalid],
+        "disabled": [r.to_dict() for r in disabled],
         "required_missing": required_missing,
         "total_checked": len(all_gates),
         "total_valid": len(valid),
         "total_missing": len(missing),
-        "total_invalid": len(invalid)
+        "total_invalid": len(invalid),
+        "total_disabled": len(disabled)
     }
 
 
@@ -283,18 +299,25 @@ def print_human(result: Dict) -> int:
     valid = result.get("valid", [])
     missing = result.get("missing", [])
     invalid = result.get("invalid", [])
+    disabled = result.get("disabled", [])
     required_missing = result.get("required_missing", [])
 
     total = result.get("total_checked", 0)
     total_valid = result.get("total_valid", 0)
+    total_disabled = result.get("total_disabled", 0)
 
-    print(f"\nTotal: {total_valid}/{total} gates valid")
+    print(f"\nTotal: {total_valid}/{total} gates valid" + (f", {total_disabled} disabled" if total_disabled else ""))
 
     if valid:
         print(f"\n[OK] Valid gates ({len(valid)}):")
         for v in valid:
             req = "[REQUIRED]" if v["required"] else "[OPTIONAL]"
             print(f"  {req} {v['gate']}")
+
+    if disabled:
+        print(f"\n[-] Disabled gates ({len(disabled)}):")
+        for d in disabled:
+            print(f"  [OPTIONAL] {d['gate']}: {d['reason']}")
 
     if missing:
         print(f"\n[X] Missing gates ({len(missing)}):")
@@ -318,7 +341,10 @@ def print_human(result: Dict) -> int:
         print("WARNING: Some optional gates missing/invalid, but initialization continues")
         return 0
     else:
-        print("PASS: All gates valid")
+        if disabled:
+            print(f"PASS: All gates valid ({len(disabled)} intentionally disabled under framework_mode)")
+        else:
+            print("PASS: All gates valid")
         return 0
 
 
@@ -349,11 +375,13 @@ def print_json(result: Dict) -> int:
                 "total": result.get("total_checked", 0),
                 "valid": result.get("total_valid", 0),
                 "missing": result.get("total_missing", 0),
-                "invalid": result.get("total_invalid", 0)
+                "invalid": result.get("total_invalid", 0),
+                "disabled": result.get("total_disabled", 0)
             },
             "valid": result.get("valid", []),
             "missing": result.get("missing", []),
             "invalid": result.get("invalid", []),
+            "disabled": result.get("disabled", []),
             "required_missing": required_missing,
             "exit_code": exit_code
         }
