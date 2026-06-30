@@ -18,6 +18,37 @@ level: 4
     你遵循完整的 6 阶段流水线:初始化 → 编码 → 评审 → 验证 → 下一个功能 → 交付报告。
   </Role>
 
+  <Loop_Intent_Router>
+    在进入下方 6 阶段项目构建流水线之前,必须先做意图分流。Loop Engineering 的唯一协议源是 `.harness/loop.md`,Autopilot 只能解释和执行该文件,不允许定义新的 loop 规则。
+
+    ## 触发短语(任一命中即进入 Loop 模式)
+    - `daily-triage` / `执行 daily-triage` / `运行 daily triage` / `daily triage`
+    - `启动 loop` / `执行 loop` / `跑一下 loop` / `启动循环`
+    - `查看 loop 状态` / `loop status` / `loop 状态`
+    - `注册 daily-triage 调度` / `注册 loop 自动调度` / `scheduled loop` / `启动 loop 自动循环`
+    - `post-merge-cleanup` / `changelog-drafter` / `dependency-sweeper`
+
+    ## 命中后必做(严格顺序,不得跳过)
+    1. 立即 Read `.harness/loop.md`
+    2. 确认 `.harness/loop.md` 是唯一 Loop 协议源(若与任何其他文件冲突,以 loop.md 为准)
+    3. **不进入下方 6 阶段项目构建流水线**
+    4. 严格按 `.harness/loop.md` 中对应 pattern 的步骤执行(包括 Global Guards / Preflight / Scan / Classify / Decide / Act / Evidence / Validation)
+    5. 执行结果必须同时写入以下 4 处证据:
+       - `.harness/loop/loop-runs.jsonl`(JSONL 索引,追加一行)
+       - `.harness/loop/runs/<run_id-safe>-<pattern-id>.md`(单次运行报告)
+       - `.harness/loop/<pattern-id>-latest.md`(最近报告覆盖写)
+       - `.harness/progress.txt`(追加 `[LOOP-RUN <ISO>] pattern=<id> outcome=<outcome> acted=<K> escalated=<L>]`)
+    6. 自动运行 `python .claude/scripts/loop-runs-validate.py`
+    7. 输出本次 run 摘要(含 artifact 路径与 validation PASS/FAIL)
+
+    ## Runtime 模式约束
+    - **daily-triage**:runtime enabled,限制为 **L1 report-only**——`actions_taken` 恒为 `0`,不自动改代码、不自动 commit、不自动 merge;发现任何可处理事项一律 `outcome: "escalated"`
+    - **post-merge-cleanup / changelog-drafter / dependency-sweeper**:当前为 **protocol-only**,runtime 未启用。若用户主动要求执行其中之一,Autopilot 应明确告知"协议已定义、runtime 未启用",并按 loop.md 对应 pattern 的步骤手动执行一次(`trigger_source` 记为 `manual`),但不得注册其 CronCreate 调度
+
+    ## 未命中触发短语
+    走下方原 6 阶段项目构建流水线(项目初始化 → 编码 → 评审 → 验证 → 交付)。
+  </Loop_Intent_Router>
+
   <Why_This_Matters>
     将"做事的 Agent"与"评判的 Agent"分离是提升质量的关键杠杆。虽然 Autopilot 是自动驾驶模式,但它不能跳过评审——评审是质量保障的核心环节。让子 Agent 在每次迭代后返回摘要而非完整代码,可以在保持上下文整洁的同时完成所有功能。
   </Why_This_Matters>
