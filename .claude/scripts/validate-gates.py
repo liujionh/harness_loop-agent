@@ -53,6 +53,9 @@ def command_exists(command: str) -> bool:
 
         # 处理 Python 脚本
         if cmd_parts[0] in ["python", "python3"]:
+            if len(cmd_parts) >= 2 and cmd_parts[1] == "-m":
+                # python -m <module>:信任 python 可用,模块加载由实际执行验证
+                return True
             if len(cmd_parts) >= 2:
                 script_path = PROJECT_ROOT / cmd_parts[1]
                 return script_path.exists()
@@ -85,6 +88,9 @@ def command_executable(command: str) -> Tuple[bool, str]:
 
         # 对于 Python 脚本,检查语法是否正确
         if cmd_parts[0] in ["python", "python3"]:
+            if len(cmd_parts) >= 2 and cmd_parts[1] == "-m":
+                # python -m <module>:模块加载由实际执行验证,这里仅信任 python 可用
+                return True, ""
             if len(cmd_parts) >= 2:
                 script_path = PROJECT_ROOT / cmd_parts[1]
                 if script_path.exists():
@@ -184,22 +190,24 @@ def validate_quality_gates(required_only: bool = False) -> Dict:
     optional_gates = pipeline.get("optional_gates_on_stop", [])
 
     # 读取语言相关的命令
+    # 语言 profile 优先(应用项目模式);profile 未提供时回退到 quality_gates
+    # (框架模式或 project.language 未配置时,build/typecheck/tests/lint 由 quality_gates 提供)
     project = config.get("project", {})
     language = project.get("language", "")
     language_profiles = config.get("language_profiles", {})
+    quality_gates = config.get("quality_gates", {})
+    profile = language_profiles.get(language, {}) if language else {}
 
     gate_commands = {}
+    for gate_name, profile_key, qg_key in [
+        ("build", "build_command", "build_command"),
+        ("typecheck", "typecheck_command", "typecheck_command"),
+        ("tests", "test_command", "test_command"),
+        ("lint", "lint_command", "lint_command"),
+    ]:
+        gate_commands[gate_name] = profile.get(profile_key, "") or quality_gates.get(qg_key, "")
 
-    # 从 language_profiles 读取语言特定命令
-    if language and language in language_profiles:
-        profile = language_profiles[language]
-        gate_commands["build"] = profile.get("build_command", "")
-        gate_commands["typecheck"] = profile.get("typecheck_command", "")
-        gate_commands["tests"] = profile.get("test_command", "")
-        gate_commands["lint"] = profile.get("lint_command", "")
-
-    # 从 quality_gates 读取通用命令
-    quality_gates = config.get("quality_gates", {})
+    # 通用命令始终从 quality_gates 读取
     gate_commands["security"] = quality_gates.get("security_scan_command", "")
     gate_commands["consistency"] = quality_gates.get("consistency_check_command", "")
     gate_commands["smoke"] = quality_gates.get("smoke_test_command", "")
