@@ -175,7 +175,7 @@ def session_changes_after_last_commit(session_changes: str, project_dir: str) ->
         if os.path.getsize(session_changes) == 0:
             return False
         with open(session_changes, 'r', encoding='utf-8', errors='ignore') as f:
-            lines = f.read().splitlines()
+            lines = [ln for ln in f.read().splitlines() if ln.strip()]
     except Exception:
         return False
 
